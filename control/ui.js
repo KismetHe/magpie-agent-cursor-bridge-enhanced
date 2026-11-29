@@ -315,6 +315,13 @@
     const cursorText = cursor?.version
       ? `${cursor.version}${cursor.tested ? ' · 已实测' : ' · 未验证'}`
       : '未检测到';
+    // Cursor's Agent Host log tells why it picked HTTP/1.1 or HTTP/2; without
+    // it the console would have to guess whether the proxy settings or Cursor
+    // itself forced the downgrade.
+    const network = overview.cursorNetwork;
+    const networkText = network?.label || '未检测到';
+    const networkTitle = network?.detail
+      || 'Cursor 尚未写入 Agent Host 网络日志；启动并完全重启一次 Cursor 后，这里会显示实际协议与原因。';
 
     const grid = $('overview');
     grid.replaceChildren(
@@ -324,6 +331,10 @@
         title: versionMismatch ? '后台进程仍在运行旧版本：重启后台后，新参数才会生效' : ''
       }),
       item('Cursor', cursorText, {tone: cursor?.version && !cursor.tested ? 'warn' : '', title: cursor?.hint || ''}),
+      item('请求协议', networkText, {
+        tone: network?.reason === 'client_session_fallback' ? 'warn' : '',
+        title: networkTitle
+      }),
       item('运行模式', `${engineModeText}${switching ? ' · 切换中' : ''}`, {tone: switching ? 'warn' : ''}),
       item('模型目录', officialModelsText, {tone: officialSwitching ? 'warn' : (engineOfficialModels ? 'ok' : '')}),
       item('数据库', databaseText, {tone: engineMode === 'lite' ? 'ok' : ''}),

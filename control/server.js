@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {read as readBridgeSettings, write as writeBridgeSettings, defaults as bridgeDefaults, rules as bridgeRules, modes as bridgeModes, subagentModes as bridgeSubagentModes, takeoverModes as bridgeTakeoverModes, settingsFile} from '../lib/bridge-settings.js';
 import {atomic, restoreProxy} from '../lib/settings.js';
 import {cursorCompatibility, compareVersions} from '../lib/compatibility.js';
+import {cursorNetworkFor} from '../lib/cursor-network.js';
 import {agentStatus, installWrapper, removeWrapper, installShellHook, removeShellHook, installEntry, removeEntry} from '../lib/cursor-agent.js';
 import {orcaStatus, reconcileOrca} from '../lib/orca.js';
 import {version} from '../version.js';
@@ -356,6 +357,9 @@ async function overview(repoRoot, port) {
       const version = platform.current.cursorVersion(p.home);
       return {version, ...cursorCompatibility(version)};
     })(),
+    // Why Cursor currently speaks HTTP/1.1 (server policy vs client setting).
+    // null when Cursor has not written its Agent Host network log yet.
+    cursorNetwork: cursorNetworkFor(p.home),
     database: stat(p.database),
     retention: readJson(p.retention),
     settings: {

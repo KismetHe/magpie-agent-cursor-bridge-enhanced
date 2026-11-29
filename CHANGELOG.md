@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.42（控制台显示请求协议与官方模型提示）
+
+- 控制台概览新增「请求协议」：读取 Cursor Agent Host 的网络日志（`Cursor Agent Host Network (debug).log`），展示最后一条 `transports rebuilt` 的协议与 `http1 reason`。实测从 Cursor 设置中删除 `cursor.general.disableHttp2` 后，Cursor 3.32.14 仍会因服务端下发 `http2Config=FORCE_ALL_DISABLED`（`server_force_all`）使用 HTTP/1.1——这是 Cursor 的策略，不是桥接限制。日志缺失、格式变化或 Cursor 未启动时该项显示「未检测到」，不影响概览。
+- 「显示 Cursor 官方模型」的说明补充：关闭时 Cursor 订阅的 Claude 等官方模型不会出现在菜单中；开启后若菜单未变化，需完全退出并重启 Cursor（仅重载窗口不够）。
+- 新增 `lib/cursor-network.js` 与 6 项测试（服务端强制、客户端设置、会话回退、HTTP/2、未知格式、跨平台路径与最新日志发现）；全量 168 项测试通过。
+- 版本号升至 0.2.42；原生引擎不变（`engineVersion` 仍为 0.2.16）。
+
 ## 0.2.41（修复控制台在 Magpie 沙箱内无法保存设置）
 
 - **根因**：Magpie 用 `sandbox="allow-scripts"`（不含 `allow-forms`）承载插件页面，浏览器在该沙箱内会完全跳过表单提交——`submit` 事件根本不触发。控制台的「保存」按钮原本是 `type="submit"`、事件监听在表单 `submit` 上，因此在 Magpie 内嵌控制台里点击毫无反应；直接调 `/api/settings` 或在普通浏览器标签页打开却完全正常，所以此前难以复现。受影响的不仅是「显示 Cursor 官方模型」，而是整张「可编辑参数」表单。

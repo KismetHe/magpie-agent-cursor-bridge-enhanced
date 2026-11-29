@@ -44,7 +44,7 @@ test('log directories follow each platform layout', () => {
 
 test('discovery reads the newest Agent Host network log', () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cursor-network-'));
-  const logs = cursorLogsDirFor(home, process.platform);
+  const logs = cursorLogsDirFor(home, process.platform, {});
   const older = path.join(logs, '20260101T000000', 'window1', 'exthost', 'any');
   const newer = path.join(logs, '20260102T000000', 'window1', 'exthost', 'any');
   fs.mkdirSync(older, {recursive: true});

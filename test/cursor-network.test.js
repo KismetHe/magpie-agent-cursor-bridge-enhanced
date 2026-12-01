@@ -7,11 +7,11 @@ import {cursorLogsDirFor, cursorNetworkLogFor, cursorNetworkFor, parseCursorNetw
 
 const LINE = '2026-11-29 09:27:10.916 [info] [AiConnectTransportHandler] transports rebuilt (init): none -> http1_sse, http1 reason server_force_all';
 
-test('server-forced HTTP/1.1 is labelled as Cursor policy, not bridge policy', () => {
+test('server-forced HTTP/1.1 is labelled as Grok Build policy, not bridge policy', () => {
   const parsed = parseCursorNetworkLog(LINE);
   assert.equal(parsed.protocol, 'http1_sse');
   assert.equal(parsed.reason, 'server_force_all');
-  assert.match(parsed.label, /Cursor 服务端强制/);
+  assert.match(parsed.label, /Grok Build 服务端强制/);
   assert.match(parsed.detail, /不是桥接限制/);
 });
 

@@ -221,7 +221,7 @@
     try {
       const result = await api('/api/agent/connect', {method: 'POST', body: {model}});
       if (result.overview) render(result.overview);
-      notice('已连接模型，原生引擎会自动启动；重启 Cursor 后代理设置生效。', 'ok');
+      notice('已连接模型，原生引擎会自动启动；重启 Grok Build 后代理设置生效。', 'ok');
       $('agentHint').textContent = '';
       agentModels = {at: 0, models: null};
     } catch (error) {
@@ -278,7 +278,7 @@
     }
     const active = !!overview.supervisor?.alive || !!overview.engine?.alive;
     $('stop').disabled = !!busy || !serviceSupported || !active;
-    $('stop').title = active ? '停止后台并还原 Cursor 代理' : '后台未运行';
+    $('stop').title = active ? '停止后台并还原 Grok Build 代理' : '后台未运行';
 
     const configuredMode = runtime?.mode || overview.settings?.values?.runMode || 'default';
     const engineMode = runtime?.engineMode || null;
@@ -321,7 +321,7 @@
     const network = overview.cursorNetwork;
     const networkText = network?.label || '未检测到';
     const networkTitle = network?.detail
-      || 'Cursor 尚未写入 Agent Host 网络日志；启动并完全重启一次 Cursor 后，这里会显示实际协议与原因。';
+      || 'Grok Build 尚未写入 Agent Host 网络日志；启动并完全重启一次 Grok Build 后，这里会显示实际协议与原因。';
 
     const grid = $('overview');
     grid.replaceChildren(
@@ -330,7 +330,7 @@
         tone: versionMismatch ? 'warn' : '',
         title: versionMismatch ? '后台进程仍在运行旧版本：重启后台后，新参数才会生效' : ''
       }),
-      item('Cursor', cursorText, {tone: cursor?.version && !cursor.tested ? 'warn' : '', title: cursor?.hint || ''}),
+      item('Grok Build', cursorText, {tone: cursor?.version && !cursor.tested ? 'warn' : '', title: cursor?.hint || ''}),
       item('请求协议', networkText, {
         tone: network?.reason === 'client_session_fallback' ? 'warn' : '',
         title: networkTitle
@@ -487,7 +487,7 @@
       show.type = 'checkbox';
       show.dataset.showModel = model.id;
       show.checked = !hidden.has(model.id);
-      show.title = show.checked ? '在 Cursor 菜单中显示' : '已从 Cursor 菜单隐藏';
+      show.title = show.checked ? '在 Grok Build 菜单中显示' : '已从 Grok Build 菜单隐藏';
       showCell.append(show);
       const nameCell = document.createElement('td');
       const input = document.createElement('input');
@@ -522,7 +522,7 @@
       ? `${rows.length} 个模型${custom ? ` · ${custom} 个自定义` : ''}${hiddenCount ? ` · ${hiddenCount} 个隐藏` : ''}`
       : '当前没有模型目录';
     $('modelNamesHint').textContent = rows.length
-      ? '名称与菜单勾选只影响 Cursor 的模型菜单，不改变模型 ID、路由与计费；留空使用 Magpie 原名。勾选变化点「保存全部」应用，保存后约 2–4 秒写入引擎目录。'
+      ? '名称与菜单勾选只影响 Grok Build 的模型菜单，不改变模型 ID、路由与计费；留空使用 Magpie 原名。勾选变化点「保存全部」应用，保存后约 2–4 秒写入引擎目录。'
       : '当前没有可用的模型目录；连接模型或刷新页面后即可在这里自定义显示名。';
     filterModelRows();
   }
@@ -571,9 +571,9 @@
     const command = action === 'status'
       ? (win ? 'install.js status' : 'bash setup.command status')
       : (action === 'stop'
-        ? (win ? '停止后台进程 + 还原 Cursor 代理'
-          : linux ? 'systemctl --user stop + 停止后台进程 + 还原 Cursor 代理'
-          : 'launchctl bootout + 停止后台进程 + 还原 Cursor 代理')
+        ? (win ? '停止后台进程 + 还原 Grok Build 代理'
+          : linux ? 'systemctl --user stop + 停止后台进程 + 还原 Grok Build 代理'
+          : 'launchctl bootout + 停止后台进程 + 还原 Grok Build 代理')
         : (action === 'restart'
           ? (win ? '停止后台进程 + install.js setup'
             : linux ? 'systemctl --user stop + 杀掉后台进程 + bash setup.command'
@@ -654,8 +654,8 @@
         : '';
       const officialModelsHint = beforeOfficialModels !== undefined && beforeOfficialModels !== result.settings.showOfficialModels
         ? (result.settings.showOfficialModels
-          ? '已开启 Cursor 官方模型：引擎将在数秒内自动重启并合并官方目录（正在生成的回复可能中断一次）；若模型菜单没有变化，请重新打开模型选择器，仍不生效时重启一次 Cursor；'
-          : '已关闭 Cursor 官方模型：引擎将在数秒内自动重启，模型列表只保留 Magpie 模型（正在生成的回复可能中断一次）；')
+          ? '已开启 Grok Build 官方模型：引擎将在数秒内自动重启并合并官方目录（正在生成的回复可能中断一次）；若模型菜单没有变化，请重新打开模型选择器，仍不生效时重启一次 Grok Build；'
+          : '已关闭 Grok Build 官方模型：引擎将在数秒内自动重启，模型列表只保留 Magpie 模型（正在生成的回复可能中断一次）；')
         : '';
       // A background process started by the previous plugin build ignores new
       // settings fields no matter what this (already updated) service writes.
@@ -787,7 +787,7 @@
     $('modelNamesStatus').textContent = '正在保存…';
     const result = await saveModelSettings(
       {modelNames: names, modelOrder: visibleModelOrder(values.modelOrder), modelHidden},
-      '已保存全部显示名、顺序与菜单显示，Cursor 菜单将在数秒内刷新'
+      '已保存全部显示名、顺序与菜单显示，Grok Build 菜单将在数秒内刷新'
     );
     busy = null;
     setBusy(false);
@@ -855,14 +855,14 @@
     $('modelNamesStatus').textContent = '正在保存顺序…';
     const result = await saveModelSettings(
       {modelOrder: visibleModelOrder(values.modelOrder)},
-      '顺序已保存，Cursor 菜单将在数秒内刷新'
+      '顺序已保存，Grok Build 菜单将在数秒内刷新'
     );
     busy = null;
     setBusy(false);
     if (!result) rows.replaceChildren(...previous);
   }
 
-  // ---- Cursor 存储（state.vscdb） ----
+  // ---- Grok Build 存储（state.vscdb） ----
   let storeOverview = null;
   let storeWorkspaceList = [];
   let storeLoading = false;
@@ -906,7 +906,7 @@
       await loadStoreSessions({reset: true});
     } catch (error) {
       $('storeState').textContent = '读取失败';
-      $('storeHint').textContent = `读取 Cursor 存储失败：${error.message}`;
+      $('storeHint').textContent = `读取 Grok Build 存储失败：${error.message}`;
     } finally {
       storeLoading = false;
     }
@@ -917,8 +917,8 @@
     if (!store || !store.exists) {
       $('storeState').textContent = '未找到';
       $('storeHint').textContent = store
-        ? `未找到 Cursor 数据库：${store.path}。请确认 Cursor 已安装并至少打开过一次。`
-        : '未读取到 Cursor 存储信息。';
+        ? `未找到 Grok Build 数据库：${store.path}。请确认 Grok Build 已安装并至少打开过一次。`
+        : '未读取到 Grok Build 存储信息。';
       $('storeSummary').hidden = true;
       $('storeSessions').replaceChildren();
       $('storePager').hidden = true;
@@ -926,7 +926,7 @@
     }
     const composers = store.composers || {};
     $('storeState').textContent = `${bytes(store.file.size)} · ${numberText(composers.total || 0)} 会话`;
-    $('storeHint').textContent = '浏览与统计只读，不会在打开面板时扫盘；删除与压缩是显式写操作，执行前必须完全退出 Cursor。';
+    $('storeHint').textContent = '浏览与统计只读，不会在打开面板时扫盘；删除与压缩是显式写操作，执行前必须完全退出 Grok Build。';
     $('storeSummary').replaceChildren(
       item('数据库文件', bytes(store.file.size), {mono: true, title: store.path}),
       item('WAL / SHM', `${bytes(store.file.wal)} / ${bytes(store.file.shm)}`, {mono: true}),
@@ -1118,7 +1118,7 @@
     try {
       const data = await api(`/api/cursor-store/sessions?${params}`);
       if (!data.supported) {
-        $('storeListHint').textContent = '当前 Cursor 版本没有 composerHeaders 表，无法列出会话。';
+        $('storeListHint').textContent = '当前 Grok Build 版本没有 composerHeaders 表，无法列出会话。';
         $('storeSessions').replaceChildren();
         $('storePager').hidden = true;
         return;
@@ -1299,8 +1299,8 @@
         Object.assign(document.createElement('p'), {className: 'hint', textContent: kinds})
       );
       $('storeDeleteHint').textContent = data.cursorRunning
-        ? '检测到 Cursor 正在运行：请完全退出 Cursor 后再删除（关闭窗口不算）。'
-        : '已确认 Cursor 未运行。';
+        ? '检测到 Grok Build 正在运行：请完全退出 Grok Build 后再删除（关闭窗口不算）。'
+        : '已确认 Grok Build 未运行。';
       $('storeDeleteHint').className = data.cursorRunning ? 'hint store-danger-text' : 'hint';
     } catch (error) {
       $('storeDeleteSummary').textContent = `统计失败：${error.message}`;
@@ -1358,7 +1358,7 @@
       const data = await api('/api/cursor-store/overview?probe=1');
       const store = data.store;
       if (!store.exists) {
-        $('storeVacuumSummary').textContent = '未找到 Cursor 数据库。';
+        $('storeVacuumSummary').textContent = '未找到 Grok Build 数据库。';
         return;
       }
       const freelist = (store.page.freelistCount || 0) * (store.page.pageSize || 0);
@@ -1368,10 +1368,10 @@
         ['WAL', bytes(store.file.wal)],
         ['预计需要临时空间', `约 ${bytes(store.file.size)}`],
         ['磁盘可用', store.free === null ? '未知' : bytes(store.free)],
-        ['Cursor 状态', data.cursorRunning ? '运行中：请先完全退出' : '未运行']
+        ['Grok Build 状态', data.cursorRunning ? '运行中：请先完全退出' : '未运行']
       ]));
       $('storeVacuumMeta').textContent = data.cursorRunning
-        ? '检测到 Cursor 正在运行，压缩会被拒绝'
+        ? '检测到 Grok Build 正在运行，压缩会被拒绝'
         : 'VACUUM 会重写整个数据库';
       $('storeVacuumMeta').className = data.cursorRunning ? 'hint store-danger-text' : 'hint';
     } catch (error) {
@@ -1383,7 +1383,7 @@
     const button = $('storeVacuumGo');
     button.disabled = true;
     button.textContent = '压缩中…';
-    $('storeVacuumResult').textContent = '正在重写数据库，请勿启动 Cursor…';
+    $('storeVacuumResult').textContent = '正在重写数据库，请勿启动 Grok Build…';
     try {
       const data = await api('/api/cursor-store/vacuum', {method: 'POST', body: {confirm: true}});
       $('storeVacuumResult').textContent = `完成：${bytes(data.vacuum.before)} → ${bytes(data.vacuum.after)}，释放 ${bytes(data.vacuum.saved)}（${Math.round(data.vacuum.elapsedMs / 1000)} 秒）`;
@@ -1450,7 +1450,7 @@
     const head = document.createElement('div');
     head.className = 'chat-msg-head';
     const role = document.createElement('strong');
-    role.textContent = message.type === 1 ? '你' : 'Cursor';
+    role.textContent = message.type === 1 ? '你' : 'Grok Build';
     const stats = document.createElement('span');
     stats.className = 'hint';
     stats.textContent = [
@@ -1843,7 +1843,7 @@
     } catch (error) {
       agentCli.loading = false;
       $('agentCliState').textContent = '读取失败';
-      notice(`读取 Cursor CLI 状态失败：${error.message}`, 'error');
+      notice(`读取 Grok Build CLI 状态失败：${error.message}`, 'error');
     }
   }
 
@@ -1876,7 +1876,7 @@
       ? `${agent.version}${compat.tested ? ' · 已实测' : ' · 未验证'}`
       : '未检测到';
     $('agentCliSummary').replaceChildren(
-      item('Cursor CLI', versionText, {tone: compat.tested ? 'ok' : 'warn', title: compat.hint || agent.executable || ''}),
+      item('Grok Build CLI', versionText, {tone: compat.tested ? 'ok' : 'warn', title: compat.hint || agent.executable || ''}),
       item('代理端口', agent.proxy || '未连接', {mono: true, tone: agent.proxy ? 'ok' : 'warn'}),
       item('环境文件', agent.envReady ? '已写入' : '未写入', {tone: agent.envReady ? 'ok' : 'warn', title: agent.envFile}),
       item('包装器', agent.wrapperInstalled ? `已安装${agent.wrapperOnPath ? '' : ' · 不在 PATH'}` : '未安装',
@@ -1914,9 +1914,9 @@
     takeover.disabled = !hook.supported;
     takeover.title = hook.supported ? (hook.path || '') : '当前平台不支持，请使用 cursor-agent-bridge';
     $('agentCliHint').textContent = !agent.installed
-      ? (compat.hint || '未检测到 Cursor CLI。')
+      ? (compat.hint || '未检测到 Grok Build CLI。')
       : (agent.wrapperInstalled
-        ? '用 cursor-agent-bridge 启动即可接管；官方 Cursor CLI 保持原样。'
+        ? '用 cursor-agent-bridge 启动即可接管；官方 Grok Build CLI 保持原样。'
         : '安装后可用 cursor-agent-bridge 启动；也可以直接使用下方一次性命令。');
     const command = $('agentCliCommand');
     command.textContent = agent.wrapperInstalled

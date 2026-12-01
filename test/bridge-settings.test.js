@@ -30,7 +30,7 @@ test('official models are off by default and validated strictly', (t) => {
   assert.equal(normalize({}).showOfficialModels, false);
   fs.writeFileSync(settingsFile(root), JSON.stringify({showOfficialModels: 'yes'}));
   assert.equal(read(root).showOfficialModels, false, 'a malformed value falls back on read');
-  assert.throws(() => write(root, {showOfficialModels: 'yes'}), /显示 Cursor 官方模型需为开关值/);
+  assert.throws(() => write(root, {showOfficialModels: 'yes'}), /显示 Grok Build 官方模型需为开关值/);
   assert.equal(write(root, {showOfficialModels: true}).showOfficialModels, true);
   assert.equal(read(root).showOfficialModels, true);
 });

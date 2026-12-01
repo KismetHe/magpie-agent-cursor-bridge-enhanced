@@ -42,7 +42,7 @@ export const CATEGORIES = [
   {id: 'checkpoints', label: '文件检查点', hint: 'checkpointId:*', prefixes: ['checkpointId:'], heavy: true},
   {id: 'diffs', label: '代码差异', hint: 'codeBlockDiff / inlineDiff', prefixes: ['codeBlockPartialInlineDiffFates:', 'codeBlockDiff:', 'inlineDiffUndoRedo', 'inlineDiff']},
   {id: 'cloudAgents', label: '云端代理缓存', hint: 'bcCachedDetails / cloudAgent', prefixes: ['bcCachedDetails:', 'cloudAgent:']},
-  {id: 'itemTable', label: '设置与索引', hint: 'ItemTable 中的 VS Code / Cursor 键值', table: 'ItemTable'}
+  {id: 'itemTable', label: '设置与索引', hint: 'ItemTable 中的 VS Code / Grok Build 键值', table: 'ItemTable'}
 ];
 
 // Cursor ships these as Developer commands; the panel links to them instead
@@ -502,8 +502,8 @@ function summarizeBubble(key, raw) {
 export async function readComposer(stateDb, {id, offset = 0, limit = 30, includeTools = false} = {}) {
   const composerId = safeId(id, 'composerId');
   const tables = await fileTables(stateDb);
-  if (!tables.has('composerHeaders')) throw new Error('当前 Cursor 版本没有 composerHeaders 表，无法读取会话');
-  if (!tables.has('cursorDiskKV')) throw new Error('当前 Cursor 版本没有 cursorDiskKV 表，无法读取会话');
+  if (!tables.has('composerHeaders')) throw new Error('当前 Grok Build 版本没有 composerHeaders 表，无法读取会话');
+  if (!tables.has('cursorDiskKV')) throw new Error('当前 Grok Build 版本没有 cursorDiskKV 表，无法读取会话');
   const options = {readonly: true, json: true, timeout: FAST_TIMEOUT, busyTimeout: 5000};
   const headerRows = parseJson(await sqlite(stateDb, `
 SELECT composerId, workspaceId, createdAt, lastUpdatedAt, isSubagent, isArchived,

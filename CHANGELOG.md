@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.43（Grok Build 品牌更名与实测范围更新）
+
+- **品牌更名**：Cursor 已更名为 Grok Build。所有用户可见文案统一改称 Grok Build，关键位置保留「Grok Build（Cursor）」双说明：README 标题与首段、控制台页面标题、兼容性提示、安装与卸载输出、supervisor 暂停原因、诊断提示、插件 notice、npm 描述与 Magpie 插件页标题；`docs/plugin-usage.md`、`docs/promo-article.md`、`docs/cursor-agent-takeover.md` 同步更新。
+- **技术标识保持不变**：包名与仓库名 `magpie-agent-cursor-bridge`、插件 id `cursor-bridge`、配置目录 `~/.config/magpie-cursor-bridge`、`Cursor.app` 安装路径与 `Cursor/User` 用户目录、`cursor-agent` / `cursor-agent-bridge`、`state.vscdb` 表名、CA 名称 `Cursor BYOK Local CA`、Agent Host 日志前缀、私有协议与 API 全部沿用旧拼写，升级不会破坏已安装实例、证书信任与既有配置。写入用户 shell 的标记块（`# >>> cursor-bridge >>>`）、包装器脚本（`Managed by Cursor Bridge`）与上游补丁 `source.patch` / `source-linux.patch` 也保持原样，确保旧安装可幂等移除、补丁不与上游冲突。
+- **Agent 显示名保持「Cursor · Magpie Bridge」**：Magpie → Agents 中的入口名称不变，避免升级后用户找不到插件；控制台与文档中的操作指引继续使用该名称，产品叙述使用 Grok Build。
+- **实测范围**：`lib/compatibility.js` 的已验证上限从 3.32.10 提升到 3.32.24（Grok Build 3.32.24 已验证），范围标签、控制台提示、README、使用教程与兼容性测试同步更新；`3.32.25` 及以上仍标记「未验证」。
+- **测试**：兼容性测试覆盖 3.32.24 与新的上限边界，控制台网络诊断断言同步改名；全量 168 项，158 通过、10 项按平台跳过。
+- 版本号升至 0.2.43；原生引擎不变（`engineVersion` 仍为 0.2.16）。
+
 ## 0.2.42（控制台显示请求协议与官方模型提示）
 
 - 控制台概览新增「请求协议」：读取 Cursor Agent Host 的网络日志（`Cursor Agent Host Network (debug).log`），展示最后一条 `transports rebuilt` 的协议与 `http1 reason`。实测从 Cursor 设置中删除 `cursor.general.disableHttp2` 后，Cursor 3.32.14 仍会因服务端下发 `http2Config=FORCE_ALL_DISABLED`（`server_force_all`）使用 HTTP/1.1——这是 Cursor 的策略，不是桥接限制。日志缺失、格式变化或 Cursor 未启动时该项显示「未检测到」，不影响概览。

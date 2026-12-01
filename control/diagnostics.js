@@ -80,7 +80,7 @@ const HINTS = [
     id: 'protocol',
     pattern: /not part of the captured protocol|BidiAppend contains no AgentClientMessage|failed to decode|decode error/i,
     label: '协议不匹配',
-    hint: 'Cursor 私有协议与当前桥接不匹配。升级到最新桥接；若刚升级 Cursor，先回退 Cursor 或等待适配。'
+    hint: 'Grok Build 私有协议与当前桥接不匹配。升级到最新桥接；若刚升级 Grok Build，先回退 Grok Build 或等待适配。'
   },
   {
     id: 'stalled',
@@ -98,7 +98,7 @@ const HINTS = [
     id: 'proxy',
     pattern: /Cursor proxy settings changed externally|代理设置由其他程序/i,
     label: '代理被改动',
-    hint: 'Cursor 的 http.proxy 被其他程序修改。关闭冲突的代理工具，并在 Magpie 中断开后重新连接。'
+    hint: 'Grok Build 的 http.proxy 被其他程序修改。关闭冲突的代理工具，并在 Magpie 中断开后重新连接。'
   }
 ];
 

@@ -102,7 +102,7 @@ const TABLES = {
   },
   cursor_run_traces: {
     category: 'telemetry',
-    label: 'Cursor 请求追踪',
+    label: 'Grok Build 请求追踪',
     size: "SUM(length(CAST(COALESCE(error_message, '') AS BLOB)))",
     requires: ['error_message']
   },
@@ -149,7 +149,7 @@ const CATEGORIES = [
   {id: 'sessions', label: '会话与消息', hint: '对话元数据与消息正文，清理后可释放主要空间'},
   {id: 'checkpoints', label: '检查点与快照', hint: '每轮对话的检查点及消息映射'},
   {id: 'runs', label: '运行与工具调用', hint: 'Agent 运行、工具轮次与工具调用记录'},
-  {id: 'telemetry', label: '请求调用日志', hint: '模型调用与 Cursor 请求追踪，属于日常诊断数据'},
+  {id: 'telemetry', label: '请求调用日志', hint: '模型调用与 Grok Build 请求追踪，属于日常诊断数据'},
   {id: 'content', label: '内容存储（blob）', hint: '检查点引用的内容块与引用关系，引擎只增不删'},
   {id: 'config', label: '配置与系统', hint: '模型目录、服务设置与迁移记录，不参与清理'},
   {id: 'other', label: '其他表', hint: '未识别的新表，仅展示与统计'}

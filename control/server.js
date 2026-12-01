@@ -957,10 +957,10 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
             const ids = Array.isArray(body.ids) ? body.ids : [];
             if (!ids.length) return sendJson(res, 400, {ok: false, error: '未选择会话'});
             if (await cursorRunning()) {
-              return sendJson(res, 409, {ok: false, error: 'Cursor 正在运行：请完全退出 Cursor 后再删除，否则它会把内存中的会话写回数据库'});
+              return sendJson(res, 409, {ok: false, error: 'Grok Build 正在运行：请完全退出 Grok Build 后再删除，否则它会把内存中的会话写回数据库'});
             }
             if (busy) return sendJson(res, 409, {ok: false, error: `正在执行「${busy}」，请稍候`});
-            busy = '删除 Cursor 会话';
+            busy = '删除 Grok Build 会话';
             log(`cursor store delete: ${ids.length} session(s)`);
             try {
               const deleted = await deleteComposers(store.stateDb, ids);
@@ -975,16 +975,16 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
             const body = await readBody(req);
             if (body.confirm !== true) return sendJson(res, 400, {ok: false, error: '压缩需要明确确认'});
             if (await cursorRunning()) {
-              return sendJson(res, 409, {ok: false, error: 'Cursor 正在运行：请完全退出 Cursor 后再压缩'});
+              return sendJson(res, 409, {ok: false, error: 'Grok Build 正在运行：请完全退出 Grok Build 后再压缩'});
             }
-            if (!fs.existsSync(store.stateDb)) return sendJson(res, 404, {ok: false, error: '未找到 Cursor 数据库'});
+            if (!fs.existsSync(store.stateDb)) return sendJson(res, 404, {ok: false, error: '未找到 Grok Build 数据库'});
             const size = fs.statSync(store.stateDb).size;
             const free = storeFreeSpace(store.stateDb);
             if (free !== null && free < size * 1.1) {
               return sendJson(res, 409, {ok: false, error: `可用空间不足：压缩需要约 ${Math.round(size / 1024 ** 3)} GB 临时空间`});
             }
             if (busy) return sendJson(res, 409, {ok: false, error: `正在执行「${busy}」，请稍候`});
-            busy = '压缩 Cursor 数据库';
+            busy = '压缩 Grok Build 数据库';
             log(`cursor store vacuum: ${Math.round(size / 1024 ** 3)} GB`);
             try {
               const result = await vacuumStore(store.stateDb);
@@ -1002,7 +1002,7 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
             });
             return sendJson(res, 200, {ok: true, scan: data});
           }
-          return sendJson(res, 404, {ok: false, error: '未知的 Cursor 存储接口'});
+          return sendJson(res, 404, {ok: false, error: '未知的 Grok Build 存储接口'});
         } catch (error) {
           // A WAL database without its -shm file is handled inside sqlite()
           // (query_only fallback), so a CANTOPEN here means the file or its
@@ -1010,11 +1010,11 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
           // lock timeout while Cursor writes heavily.
           const message = String(error?.message || '');
           const hint = /database is locked|database table is locked|database is busy/i.test(message)
-            ? '（数据库正被 Cursor 写入占用，请稍后重试或完全退出 Cursor）'
+            ? '（数据库正被 Grok Build 写入占用，请稍后重试或完全退出 Grok Build）'
             : /unable to open database file|SQLITE_CANTOPEN/i.test(message)
               ? '（无法打开数据库文件：请确认文件存在，且当前用户对数据库与所在目录有读写权限）'
               : '';
-          return sendJson(res, 500, {ok: false, error: `读取 Cursor 存储失败：${error.message}${hint}`});
+          return sendJson(res, 500, {ok: false, error: `读取 Grok Build 存储失败：${error.message}${hint}`});
         }
       }
 
@@ -1146,7 +1146,7 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
             restoreProxy(path.join(p.root, 'settings-journal.json'));
             const current = readJson(p.status) || {};
             atomic(p.status, JSON.stringify({...current, state: 'stopped', updated: new Date().toISOString()}, null, 2));
-            result = {ok: true, code: 0, stdout: '后台已停止，Cursor 代理已还原。', stderr: '', error: ''};
+            result = {ok: true, code: 0, stdout: '后台已停止，Grok Build 代理已还原。', stderr: '', error: ''};
           } else if (action === 'restart') {
             await stopBridge(repoRoot);
             result = await runSetup(repoRoot);

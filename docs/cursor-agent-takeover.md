@@ -2,7 +2,7 @@
 
 > 调研日期：2026-11-20
 > 环境：cursor-agent `2026.11.19-f005e9d`（macOS arm64）、cursor-bridge `0.2.32`、Magpie 网关 `127.0.0.1:3425`
-> 结论：**可行，且已完成端到端实证**。cursor-agent 可与 Cursor IDE 共用同一套桥接引擎，无需修改引擎代码。
+> 结论：**可行，且已完成端到端实证**。cursor-agent 可与 Grok Build IDE 共用同一套桥接引擎，无需修改引擎代码。
 
 ---
 
@@ -26,12 +26,12 @@
 ### 2.1 接管通道：MITM 覆盖与 CA 信任
 
 ```bash
-# 经桥接代理（端口取自 status.json 的 proxy 字段）访问两个 Cursor 域
+# 经桥接代理（端口取自 status.json 的 proxy 字段）访问两个 Grok Build 域
 curl -v --proxy http://127.0.0.1:58160 --cacert ~/.config/magpie-cursor-bridge/data/ca/ca.crt \
   https://agentn.global.api5.cursor.sh/
 # issuer: CN=Cursor BYOK Local CA; O=Cursor BYOK  → MITM 生效且证书校验通过
 
-# 非 Cursor 域（example.com）：
+# 非 Grok Build 域（example.com）：
 # issuer: Cloudflare TLS Issuing ECC CA 3 → 直通隧道，不做 MITM
 ```
 
@@ -97,7 +97,7 @@ cursor-agent 不是第二个引擎，而是同一引擎的**第二个接入面**
                     └───────▲──────────────────────▲──────────┘
                             │ http.proxy            │ HTTPS_PROXY
                 ┌───────────┴─────────┐   ┌────────┴─────────────┐
-                │ Cursor IDE（settings）│   │ cursor-agent（env）   │
+                │ Grok Build（settings）│   │ cursor-agent（env）   │
                 └─────────────────────┘   └──────────────────────┘
 ```
 
@@ -158,14 +158,14 @@ CLI 自带 `install-shell-integration`（写入 `~/.zshrc`）。可考虑在同�
 | CLI 会话与 IDE 会话共用 `bridge.db` | 已验证会话正常写入 | 控制台按会话来源区分展示（待实现） |
 | CLI 会改写 `~/.cursor/cli-config.json` 的默认模型 | 实测已发生（`--list-models` / `-p` 后默认模型变为桥接 hash） | 包装器不干预；文档提示用户用 `/model` 切回，或显式传 `--model` |
 | `persist` 独立会话进程 | `persist list` 已验证透传；独立会话进程未实测 | 预期继承父进程环境，后续补测 |
-| 非 Cursor 域名 | 代理直通、不 MITM | 无影响 |
+| 非 Grok Build 域名 | 代理直通、不 MITM | 无影响 |
 
 ---
 
 ## 六、建议的落地顺序
 
 1. ~~薄封装~~（0.2.33 已完成）：`lib/cursor-agent.js` 生成 `cursor-agent-bridge`，supervisor 同步写出 `agent-env`；
-2. ~~版本门禁~~（0.2.33 已完成）：独立于 Cursor IDE 的 `2026.11.19` 实测范围；
+2. ~~版本门禁~~（0.2.33 已完成）：独立于 Grok Build IDE 的 `2026.11.19` 实测范围；
 3. ~~控制面~~（0.2.33 已完成）：控制台「cursor-agent 接管」卡片与 `/api/cursor-agent`，安装/移除包装器、复制启动命令；
 4. ~~文档~~（0.2.33 已完成）：README 3.10 与本报告；
 5. **补测剩余边界**：`persist` 独立会话进程、后台子代理、Windows / Linux（尤其 Linux 的 CA 信任路径，NSS 与系统 CA 两套）。

@@ -4,4 +4,4 @@ The native bridge derives from [leookun/cursor-byok](https://github.com/leookun/
 
 The supervisor bundles jsonc-parser 3.3.1 (ESM runtime) in vendor/jsonc-parser, MIT, copyright Microsoft Corporation; its license is included as vendor/jsonc-parser/LICENSE.md. Dependencies of the native executable retain their respective licenses in their source packages.
 
-Magpie is a separate installed application; this package uses its public Agent Plugin interface. Compatibility was developed against v0.1.1220. This package does not bundle Magpie or Cursor.
+Magpie is a separate installed application; this package uses its public Agent Plugin interface. Compatibility was developed against v0.1.1220. This package does not bundle Magpie or Grok Build (Cursor).

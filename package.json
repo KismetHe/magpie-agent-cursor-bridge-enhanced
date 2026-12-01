@@ -1,17 +1,17 @@
 {
   "name": "magpie-agent-cursor-bridge",
-  "version": "0.2.42",
+  "version": "0.2.43",
   "type": "module",
-  "description": "No Cursor subscription needed — Magpie models inside Cursor",
+  "description": "No Grok Build (Cursor) subscription needed — Magpie models inside Grok Build",
   "license": "MIT",
   "main": "./control/host.js",
   "magpie": {
     "agent": "./agent.js",
     "page": {
-      "title": "Cursor Bridge",
+      "title": "Grok Build Bridge",
       "titles": {
-        "zh": "Cursor 桥接控制台",
-        "zh-TW": "Cursor 橋接控制台"
+        "zh": "Grok Build（Cursor）桥接控制台",
+        "zh-TW": "Grok Build（Cursor）橋接控制台"
       },
       "file": "ui/console.html",
       "icon": "ui/cursor.svg"
@@ -79,6 +79,7 @@
     "magpie",
     "magpie-agent",
     "cursor",
+    "grok-build",
     "byok"
   ],
   "repository": {

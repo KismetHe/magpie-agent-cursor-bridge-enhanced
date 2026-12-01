@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cursor · Magpie Bridge 控制台</title>
+<title>Grok Build（Cursor）· Magpie Bridge 控制台</title>
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
     <div class="identity">
       <span class="dot" id="dot" data-state="unknown"></span>
       <div>
-        <h1>Cursor · Magpie Bridge</h1>
+        <h1>Grok Build（Cursor）· Magpie Bridge</h1>
         <p class="sub" id="stateText">读取状态…</p>
       </div>
     </div>
@@ -49,7 +49,7 @@
         <span id="agentHint" class="hint"></span>
       </div>
     </div>
-    <p class="hint mode-hint">尚未为 Cursor 选择模型时，原生引擎处于待机状态（控制台显示「等待连接」），这不是故障。连接后 supervisor 会自动拉起引擎；重启 Cursor 使代理设置生效。</p>
+    <p class="hint mode-hint">尚未为 Grok Build（Cursor）选择模型时，原生引擎处于待机状态（控制台显示「等待连接」），这不是故障。连接后 supervisor 会自动拉起引擎；重启 Grok Build 使代理设置生效。</p>
   </section>
 
   <section class="grid" id="overview" aria-live="polite"></section>
@@ -96,8 +96,8 @@
         <div class="settings-group-head"><span>接管与集成</span></div>
         <div class="settings-row">
           <div class="setting">
-            <span class="label">接管 Cursor CLI<span class="tip" role="button" tabindex="0" aria-label="接管 Cursor CLI 说明" data-tip="即时生效：开启后向 ~/.zshrc 或 ~/.bashrc 写入带标记的函数块，重新打开终端后直接输入 cursor-agent 即走桥接；关闭只移除该标记块，不影响官方 CLI。Windows 请使用下方卡片中的 cursor-agent-bridge。">?</span></span>
-            <label class="field select" for="agentTakeover"><select id="agentTakeover" aria-label="接管 Cursor CLI" disabled>
+            <span class="label">接管 Grok Build CLI<span class="tip" role="button" tabindex="0" aria-label="接管 Grok Build CLI 说明" data-tip="即时生效：开启后向 ~/.zshrc 或 ~/.bashrc 写入带标记的函数块，重新打开终端后直接输入 cursor-agent 即走桥接；关闭只移除该标记块，不影响官方 CLI。Windows 请使用下方卡片中的 cursor-agent-bridge。">?</span></span>
+            <label class="field select" for="agentTakeover"><select id="agentTakeover" aria-label="接管 Grok Build CLI" disabled>
               <option value="off">关闭</option>
               <option value="on">开启（直接接管）</option>
             </select></label>
@@ -110,8 +110,8 @@
             </select></label>
           </div>
           <div class="setting">
-            <span class="label">显示 Cursor 官方模型<span class="tip" role="button" tabindex="0" aria-label="显示 Cursor 官方模型说明" data-tip="关闭时只发布 Magpie 目录，Cursor 订阅的 Claude 等官方模型不会出现在菜单中。开启后模型选择器同时显示 Cursor 官方模型与带 MAGPIE 角标的 Magpie 模型：官方模型按 Cursor 订阅计费，Magpie 模型按 Magpie 计费；Cursor 自带的 Auto 会随官方目录恢复。切换会重启引擎，当前对话可能中断一次；若菜单未变化，请完全退出并重启 Cursor（仅重载窗口不够）。">?</span></span>
-            <label class="field select" for="showOfficialModels"><select id="showOfficialModels" aria-label="显示 Cursor 官方模型">
+            <span class="label">显示 Grok Build 官方模型<span class="tip" role="button" tabindex="0" aria-label="显示 Grok Build 官方模型说明" data-tip="关闭时只发布 Magpie 目录，Grok Build（Cursor）订阅的 Claude 等官方模型不会出现在菜单中。开启后模型选择器同时显示 Grok Build 官方模型与带 MAGPIE 角标的 Magpie 模型：官方模型按 Grok Build 订阅计费，Magpie 模型按 Magpie 计费；Grok Build 自带的 Auto 会随官方目录恢复。切换会重启引擎，当前对话可能中断一次；若菜单未变化，请完全退出并重启 Grok Build（仅重载窗口不够）。">?</span></span>
+            <label class="field select" for="showOfficialModels"><select id="showOfficialModels" aria-label="显示 Grok Build 官方模型">
               <option value="off">关闭（仅 Magpie 模型）</option>
               <option value="on">开启（官方 + Magpie 共存）</option>
             </select></label>
@@ -127,7 +127,7 @@
             <label class="field" for="refreshSeconds"><input id="refreshSeconds" type="number" min="5" max="300" step="1" inputmode="numeric" aria-label="模型目录同步间隔（秒）"><span class="unit">秒</span></label>
           </div>
           <div class="setting">
-            <span class="label">网关断线容错<span class="tip" role="button" tabindex="0" aria-label="网关断线容错说明" data-tip="网关短暂不可用时保持当前引擎与代理端口；超过该时长才进入错误状态并还原 Cursor 代理。">?</span></span>
+            <span class="label">网关断线容错<span class="tip" role="button" tabindex="0" aria-label="网关断线容错说明" data-tip="网关短暂不可用时保持当前引擎与代理端口；超过该时长才进入错误状态并还原 Grok Build 代理。">?</span></span>
             <label class="field" for="gatewayGraceSeconds"><input id="gatewayGraceSeconds" type="number" min="10" max="600" step="1" inputmode="numeric" aria-label="网关断线容错（秒）"><span class="unit">秒</span></label>
           </div>
           <div class="setting">
@@ -161,13 +161,13 @@
 
   <details id="agentCliCard" class="card db-card">
     <summary>
-      <span class="db-title"><h2>Cursor CLI 接管</h2><span class="hint">命令行版共用同一套桥接与模型</span></span>
+      <span class="db-title"><h2>Grok Build CLI 接管</h2><span class="hint">命令行版共用同一套桥接与模型</span></span>
       <span class="hint db-state" id="agentCliState">展开时检测</span>
     </summary>
     <div class="db-body">
       <div id="agentCliSummary" class="grid db-grid" aria-live="polite" hidden></div>
       <div class="db-toolbar">
-        <span class="hint" id="agentCliHint">接管不会修改官方 Cursor CLI：包装器只注入 HTTPS_PROXY 与证书路径。</span>
+        <span class="hint" id="agentCliHint">接管不会修改官方 Grok Build CLI：包装器只注入 HTTPS_PROXY 与证书路径。</span>
         <button id="agentCliEntryInstall" class="primary" type="button">接管官方入口</button>
         <button id="agentCliEntryRemove" class="ghost" type="button">恢复官方入口</button>
         <button id="agentCliInstall" class="ghost" type="button">安装包装器</button>
@@ -177,22 +177,22 @@
         <button id="agentCliCopy" class="ghost" type="button">复制启动命令</button>
       </div>
       <pre id="agentCliCommand" class="output" hidden></pre>
-      <p class="hint mode-hint">Cursor CLI 不读取 Cursor 的 settings.json，只能通过环境变量进入代理。安装包装器后会生成 <code>cursor-agent-bridge</code>：它先载入桥接写出的环境文件，再启动官方 cursor-agent。桥接断开时环境文件会被删除，包装器自动退回直连。首次使用建议先执行一次简短对话验证。CLI 首次运行会改写 <code>~/.cursor/cli-config.json</code> 的默认模型，属正常行为，可用 <code>/model</code> 切回。</p>
+      <p class="hint mode-hint">Grok Build CLI 不读取 Grok Build 的 settings.json，只能通过环境变量进入代理。安装包装器后会生成 <code>cursor-agent-bridge</code>：它先载入桥接写出的环境文件，再启动官方 cursor-agent。桥接断开时环境文件会被删除，包装器自动退回直连。首次使用建议先执行一次简短对话验证。CLI 首次运行会改写 <code>~/.cursor/cli-config.json</code> 的默认模型，属正常行为，可用 <code>/model</code> 切回。</p>
       <p class="hint mode-hint">若后台被强制终止（SIGKILL、系统休眠被杀）而来不及删除环境文件，CLI 可能提示代理不可达：重新启动后台或删除 <code>agent-env</code> 即可恢复。</p>
     </div>
   </details>
 
   <details id="modelNamesCard" class="card model-names-card">
     <summary>
-      <span class="model-names-title"><h2>模型显示名</h2><span class="hint">仅改 Cursor 菜单显示，不改模型 ID、路由与计费</span></span>
+      <span class="model-names-title"><h2>模型显示名</h2><span class="hint">仅改 Grok Build 菜单显示，不改模型 ID、路由与计费</span></span>
       <span id="modelNamesState" class="hint model-names-state">展开后编辑</span>
     </summary>
     <div class="model-names-body">
-      <span id="modelNamesHint" class="hint">留空使用 Magpie 原名；取消「菜单」勾选可从 Cursor 菜单隐藏该模型（当前选中的模型始终保留）；保存后约 2–4 秒写入引擎目录，无需重启引擎。</span>
+      <span id="modelNamesHint" class="hint">留空使用 Magpie 原名；取消「菜单」勾选可从 Grok Build 菜单隐藏该模型（当前选中的模型始终保留）；保存后约 2–4 秒写入引擎目录，无需重启引擎。</span>
       <div class="model-search"><input id="modelSearch" type="search" placeholder="搜索模型 ID 或名称" autocomplete="off" spellcheck="false"></div>
       <table id="modelNamesTable" class="model-names-table" hidden>
         <thead>
-          <tr><th class="drag-col"></th><th>模型</th><th class="show-col">菜单</th><th>Cursor 显示名</th><th class="action-col">操作</th></tr>
+          <tr><th class="drag-col"></th><th>模型</th><th class="show-col">菜单</th><th>Grok Build 显示名</th><th class="action-col">操作</th></tr>
         </thead>
         <tbody id="modelNameRows"></tbody>
       </table>
@@ -233,7 +233,7 @@
         <div class="cleanup-row">
           <div class="cleanup-copy">
             <strong>请求调用日志</strong>
-            <span class="hint" id="cleanCallsHint">模型调用与 Cursor 请求追踪</span>
+            <span class="hint" id="cleanCallsHint">模型调用与 Grok Build 请求追踪</span>
           </div>
           <button type="button" data-clean="traces">清理调用日志</button>
         </div>
@@ -283,12 +283,12 @@
 
   <details id="storeCard" class="card db-card">
     <summary>
-      <span class="db-title"><h2>Cursor 存储</h2><span class="hint">state.vscdb · 会话浏览、体积诊断与清理</span></span>
+      <span class="db-title"><h2>Grok Build（Cursor）存储</h2><span class="hint">state.vscdb · 会话浏览、体积诊断与清理</span></span>
       <span class="hint db-state" id="storeState">展开时读取</span>
     </summary>
     <div class="db-body">
       <div class="db-toolbar">
-        <span class="hint" id="storeHint">浏览与统计只读，不会在打开面板时扫盘；删除与压缩是显式写操作，执行前必须完全退出 Cursor。</span>
+        <span class="hint" id="storeHint">浏览与统计只读，不会在打开面板时扫盘；删除与压缩是显式写操作，执行前必须完全退出 Grok Build。</span>
         <button id="storeRefresh" class="ghost" type="button">刷新</button>
       </div>
       <div id="storeSummary" class="grid db-grid" aria-live="polite" hidden></div>
@@ -385,16 +385,16 @@
           <div class="cleanup-row">
             <div class="cleanup-copy">
               <strong>压缩数据库</strong>
-              <span class="hint" id="storeVacuumHint">删除后的空间需要 VACUUM 重写才会释放；需要 Cursor 完全退出</span>
+              <span class="hint" id="storeVacuumHint">删除后的空间需要 VACUUM 重写才会释放；需要 Grok Build 完全退出</span>
             </div>
             <button id="storeVacuum" class="ghost" type="button">压缩…</button>
           </div>
         </div>
       </details>
       <details class="db-sub">
-        <summary>官方清理入口<span class="hint">Cursor 命令面板中的 Developer 命令</span></summary>
+        <summary>官方清理入口<span class="hint">Grok Build 命令面板中的 Developer 命令</span></summary>
         <div id="storeActions"></div>
-        <p class="hint">这些命令由 Cursor 官方实现，会保护仍在工作区会话列表中的聊天。本面板不代为执行：Agent 内容块回收与空闲页回收请在 Cursor 命令面板中完成；本面板的删除只处理会话自身的数据键。</p>
+        <p class="hint">这些命令由 Grok Build 官方实现，会保护仍在工作区会话列表中的聊天。本面板不代为执行：Agent 内容块回收与空闲页回收请在 Grok Build 命令面板中完成；本面板的删除只处理会话自身的数据键。</p>
       </details>
 
       <div class="store-kv">
@@ -477,7 +477,7 @@
     </div>
   </section>
 
-  <p class="foot">控制台只监听 127.0.0.1；macOS 与 Linux 的「启动」「重启」「状态」调用 <code>bash setup.command</code>，Windows 通过宿主运行时调用 <code>install.js</code>（登录自启写入启动文件夹，无需管理员权限；首次安装证书会弹出一次管理员确认）。Linux 使用 systemd 用户单元，无 systemd 用户实例时回退为分离进程；证书写入 Cursor 的 <code>argv.json</code> 与用户 NSS 库，无需管理员权限。</p>
+  <p class="foot">控制台只监听 127.0.0.1；macOS 与 Linux 的「启动」「重启」「状态」调用 <code>bash setup.command</code>，Windows 通过宿主运行时调用 <code>install.js</code>（登录自启写入启动文件夹，无需管理员权限；首次安装证书会弹出一次管理员确认）。Linux 使用 systemd 用户单元，无 systemd 用户实例时回退为分离进程；证书写入 Grok Build（Cursor）的 <code>argv.json</code> 与用户 NSS 库，无需管理员权限。</p>
 
 <dialog id="storeDetailDialog" class="store-dialog store-detail-dialog">
   <div class="store-dialog-head">
@@ -503,7 +503,7 @@
   </div>
   <div class="store-dialog-body">
     <div id="storeDeleteSummary" class="store-delete-summary"></div>
-    <label class="store-confirm-check"><input id="storeDeleteCursor" type="checkbox"> 我已完全退出 Cursor（仅关闭窗口不算）</label>
+    <label class="store-confirm-check"><input id="storeDeleteCursor" type="checkbox"> 我已完全退出 Grok Build（仅关闭窗口不算）</label>
     <label class="store-confirm-type">输入「<code>删除</code>」以确认 <input id="storeDeleteWord" type="text" autocomplete="off" spellcheck="false"></label>
     <span class="hint" id="storeDeleteHint"></span>
   </div>
@@ -516,15 +516,15 @@
 <dialog id="storeVacuumDialog" class="store-dialog store-confirm-dialog">
   <div class="store-dialog-head">
     <div class="store-dialog-title">
-      <strong>压缩 Cursor 数据库</strong>
+      <strong>压缩 Grok Build 数据库</strong>
       <span class="hint" id="storeVacuumMeta"></span>
     </div>
     <button id="storeVacuumCancel" class="ghost" type="button">取消</button>
   </div>
   <div class="store-dialog-body">
     <div id="storeVacuumSummary" class="store-delete-summary"></div>
-    <label class="store-confirm-check"><input id="storeVacuumCursor" type="checkbox"> 我已完全退出 Cursor（仅关闭窗口不算）</label>
-    <span class="hint">VACUUM 会重写整个数据库，几十 GB 的库通常需要数分钟到十几分钟；期间不要启动 Cursor。</span>
+    <label class="store-confirm-check"><input id="storeVacuumCursor" type="checkbox"> 我已完全退出 Grok Build（仅关闭窗口不算）</label>
+    <span class="hint">VACUUM 会重写整个数据库，几十 GB 的库通常需要数分钟到十几分钟；期间不要启动 Grok Build。</span>
   </div>
   <div class="store-dialog-foot">
     <button id="storeVacuumGo" class="danger" type="button" disabled>确认压缩</button>

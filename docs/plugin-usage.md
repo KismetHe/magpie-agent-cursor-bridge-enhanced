@@ -1,6 +1,6 @@
 # Grok Build（Cursor）· Magpie Bridge 插件使用教程
 
-> 适用版本：`0.2.45`。本文控制台截图来自真实实例；本地路径、PID、模型名与部分列表已脱敏或替换为示例数据。
+> 适用版本：`0.2.46`。本文控制台截图来自真实实例；本地路径、PID、模型名与部分列表已脱敏或替换为示例数据。
 
 ---
 
@@ -198,7 +198,7 @@ Bridge 会把 `group/<id>` 当作一个普通模型同步到 Grok Build 菜单�
 在 **Magpie → Plugins** 添加快捷安装地址（固定版本）：
 
 ```text
-github:<owner>/magpie-agent-cursor-bridge-enhanced#v0.2.45
+github:<owner>/magpie-agent-cursor-bridge-enhanced#v0.2.46
 ```
 
 完整地址见 README 顶部的安装地址，把末尾 tag 换成目标版本即可。

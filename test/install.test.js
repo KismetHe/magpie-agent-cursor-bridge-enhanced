@@ -53,7 +53,7 @@ test('package and native engine have the same pinned version and digest',()=>{
  assert.equal(verifyPackage(source).version,version);
  const integrity=JSON.parse(fs.readFileSync(path.join(source,'integrity.json'),'utf8'));
  assert.equal(integrity.version,version);
- assert.equal(integrity.engineVersion,'0.2.19');
+ assert.equal(integrity.engineVersion,'0.2.20');
  // Platforms whose engine was not rebuilt keep their own pin.
  assert.equal(integrity.platformEngineVersions?.['linux-x64'],'0.2.16');
 });

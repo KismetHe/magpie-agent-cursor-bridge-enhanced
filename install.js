@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {atomic,restoreProxy} from './lib/settings.js';
 import {paths,run,verifyPackage,initializeCertificate,stage,activate,stopJob,pruneReleases,removeWindowsAutostart} from './lib/install.js';
-import {installWrapper,removeWrapper,installShellHook,removeShellHook,installEntry,removeEntry} from './lib/cursor-agent.js';
+import {installWrapper,removeWrapper,installShellHook,removeShellHook,installEnvHook,removeEnvHook,installEntry,removeEntry} from './lib/cursor-agent.js';
 import {removeOrca,reconcileOrca} from './lib/orca.js';
 import {read as readBridgeSettings} from './lib/bridge-settings.js';
 import platform from './lib/platform.js';
@@ -51,9 +51,10 @@ try {
         // created by the user is left untouched.
         const wrapper=removeWrapper({root:p.root});
         const hook=removeShellHook();
+        const envHook=removeEnvHook();
         const orca=removeOrca({root:p.root});
         const entry=removeEntry();
-        console.log(`后台已卸载，Grok Build 代理已还原${wrapper.removed?'，Grok Build CLI 包装器已移除':''}${hook.removed?'，直接接管已关闭':''}${orca.ok&&orca.removed?'，Orca 配置已清理':''}${entry.removed?'，官方 cursor-agent 入口已恢复':''}。若从 Magpie 插件页安装，请同时移除该插件。证书、数据及恢复记录保留。`);
+        console.log(`后台已卸载，Grok Build 代理已还原${wrapper.removed?'，Grok Build CLI 包装器已移除':''}${hook.removed?'，直接接管已关闭':''}${envHook.removed?'，Agents Window 代理环境注入已移除':''}${orca.ok&&orca.removed?'，Orca 配置已清理':''}${entry.removed?'，官方 cursor-agent 入口已恢复':''}。若从 Magpie 插件页安装，请同时移除该插件。证书、数据及恢复记录保留。`);
       } else {
         verifyPackage(source);
         initializeCertificate(platform.enginePathFor(source),p);
@@ -114,11 +115,17 @@ try {
         // bridge environment without touching the official binary.
         let cliHook=null;
         try { cliHook=installShellHook({root:p.root}); } catch(error) { console.log(`Grok Build CLI 直接接管未启用：${error.message}`); }
+        // The Agents Window daemon ignores settings.json and the bridge's
+        // http.proxy; Cursor's resolved shell environment is the only injection
+        // point. This block is independent of the CLI takeover switch above.
+        let envHook=null;
+        try { envHook=installEnvHook({root:p.root}); } catch(error) { console.log(`Agents Window 代理环境注入未启用：${error.message}`); }
         console.log(`已安装 v${manifest.version}。在 Magpie → Agents 选择 Grok Build（Cursor）· Magpie Bridge 和模型；首次连接后重启 Grok Build。`);
         if(cliWrapper) console.log(cliWrapper.onPath
           ? '已安装 cursor-agent 包装器：用 cursor-agent-bridge 启动命令行版即可使用同一套模型。'
           : `已安装 cursor-agent 包装器（${cliWrapper.path}），该目录不在 PATH；可在控制台「Grok Build CLI 接管」中复制完整启动命令。`);
         if(cliHook?.installed) console.log(`已在 ${cliHook.path} 启用「接管 Grok Build CLI」；重新打开终端后直接输入 cursor-agent 即可，无需额外命令。`);
+        if(envHook?.installed) console.log(`已启用 Agents Window 代理环境注入（${envHook.path}）；完全退出并重开 Grok Build 后生效。`);
         // Orca's chat spawns `cursor-agent acp` directly, so it needs the
         // wrapper as its command override. Orca rewrites its data file on
         // exit, hence the "quit and re-run setup" hint when it is open.

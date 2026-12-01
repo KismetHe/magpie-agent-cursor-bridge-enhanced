@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.46（修复 Agents Window 无法使用桥接模型）
+
+- **现象**：Grok Build 3.33 的 Agents Window（Molten）选择 Magpie 模型后报 `Model Not Available / Unknown model ID: <hash>`；同一账号的 IDE Window 正常（issue #13）。
+- **根因一（代理环境）**：Agents Window 的模型回合由独立 `grok-agents` 守护进程执行，它不读 IDE 的 `settings.json`，也不认 `MOLTEN_GLASS_PROXY_ROUTES`。桥接此前只把 `HTTPS_PROXY` / `NODE_EXTRA_CA_CERTS` 写进 `agent-env` 供 CLI 包装器使用，Grok Build 主进程、引擎与 daemon 都拿不到，请求直连上游。
+- **根因二（Statsig 哈希）**：Cursor 客户端（workbench `Hashing.js` 与 Molten `soo`）把 gate 名哈希成 `hash*31+charCode` 的**十进制**字符串；桥接自 0.2.8 起使用 `5381*33^c` + base36，`set_gate` 写入的键永远查不到。workbench 先查字面名、再查哈希键，所以 IDE 一直正常；Molten 只查哈希键，`agent_host_local_loop` 保持上游的 `true`，daemon 带 `--local-loop` 走桥接未实现的 `RunInference`，上游因此不认 Magpie 模型哈希。
+- **修复**：
+  - 引擎 `djb2` 改为 `h*31+c` 十进制并删除 base36；单测改用客户端真实值；`log_gates` 记录 `hash_used`，便于后续版本对比。
+  - `agent-env` 增加 `NODE_USE_ENV_PROXY=1`；setup 新增独立受管块 `# >>> cursor-bridge agents-window >>>`，仅在 `VSCODE_RESOLVING_ENVIRONMENT=1` 时 source `agent-env` 并补 `NO_PROXY` 回环；与「Grok Build CLI 接管」开关解耦，卸载时一并移除。仅支持 POSIX shell，fish 与 Windows 暂不支持。
+- **验证**：
+  - **修复前**（0.2.45 + 手工绕过）：daemon 启动参数无 `--local-loop`，日志 `https through the proxy HTTPS_PROXY names`，`lsof` 连到 `127.0.0.1:58160`，桥接收到 `BidiAppend` 并把模型路由到 BYOK，界面回复 `OK`；但 Statsig 保存值仍为 `agent_host_local_loop=true`，证明旧哈希未覆盖成功，真正生效的是 gate 覆盖文件。
+  - **修复后**（0.2.46，移除覆盖文件）：桥接日志显示 `hash_used="djb2"` 且 gate 键为十进制（`119294905`、`1967931573` 等）；Statsig 保存值变为 `false`；daemon 启动参数无 `--local-loop`；再次发送消息，daemon 选择 `runtime:"connect"`，`BidiAppend` → BYOK → `Run ended outcome=Completed`，界面回复 `OK`。
+  - 升级后的第一次重启可能先拉起一次 local-loop daemon（旧缓存为 `true`），引擎在首次 Statsig 同步后自动重启 daemon 收敛；后续启动直接使用 `false`。
+- **平台**：darwin-arm64、darwin-x64、win32-x64 引擎升至 `0.2.20`；Linux 本次跳过，按 `platformEngineVersions` 保持 `0.2.16`，后续单独构建。
+- 版本号升至 0.2.46；全量 170 项测试，160 通过、10 项按平台跳过。
+
 ## 0.2.45（修复 Grok Build 3.33 子代理完成通知被拒导致 Stopped with error）
 
 - **现象**：Grok Build 3.33.4 的 Multitask 子代理完成后，界面偶发显示「Stopped with error」，并约每 90 秒重试一次完成上报；桥接日志同时出现 `400 Cursor subagent request must include both parent headers`。子代理本身正常完成（`Run ended outcome=Completed`），父代理也收到了工具结果，出错的是完成通知回传。

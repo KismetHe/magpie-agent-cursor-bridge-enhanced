@@ -7,6 +7,8 @@ import {spawnSync} from 'node:child_process';
 import {
   MARKER,
   WRAPPER_NAME,
+  ENV_HOOK_BEGIN,
+  ENV_HOOK_END,
   envText,
   envFileFor,
   writeAgentEnv,
@@ -19,6 +21,10 @@ import {
   shellHookStatus,
   installShellHook,
   removeShellHook,
+  envHookText,
+  envHookStatus,
+  installEnvHook,
+  removeEnvHook,
   entryStatus,
   installEntry,
   removeEntry,
@@ -37,12 +43,14 @@ test('envText exports the proxy and CA for POSIX shells', () => {
   const text = envText({proxy: 'http://127.0.0.1:58160', caPath: "/tmp/it's/ca.crt"}, 'darwin');
   assert.match(text, /export HTTPS_PROXY='http:\/\/127\.0\.0\.1:58160'/);
   assert.match(text, /export NODE_EXTRA_CA_CERTS='\/tmp\/it'\\''s\/ca\.crt'/);
+  assert.match(text, /export NODE_USE_ENV_PROXY=1/);
 });
 
 test('envText uses set for cmd.exe', () => {
   const text = envText({proxy: 'http://127.0.0.1:58160', caPath: 'C:\\ca\\ca.crt'}, 'win32');
   assert.match(text, /set "HTTPS_PROXY=http:\/\/127\.0\.0\.1:58160"/);
   assert.match(text, /set "NODE_EXTRA_CA_CERTS=C:\\ca\\ca\.crt"/);
+  assert.match(text, /set "NODE_USE_ENV_PROXY=1"/);
 });
 
 test('envText stays empty without a proxy so the wrapper falls back to direct', () => {
@@ -244,6 +252,48 @@ test('removeShellHook deletes only the managed block', (t) => {
   assert.equal(shellHookStatus({file}).installed, false);
   // Removing twice is a no-op rather than an error.
   assert.equal(removeShellHook({file}).removed, false);
+});
+
+test('env hook only injects while Cursor resolves its shell environment', () => {
+  const text = envHookText({root: '/tmp/root', plat: 'darwin'});
+  assert.match(text, /# >>> cursor-bridge agents-window >>>/);
+  assert.match(text, /VSCODE_RESOLVING_ENVIRONMENT:-/);
+  assert.match(text, /\. '\/tmp\/root\/agent-env'/);
+  assert.match(text, /export NODE_USE_ENV_PROXY=1/);
+  assert.match(text, /export NO_PROXY=/);
+  assert.match(text, /# <<< cursor-bridge agents-window <<</);
+  assert.equal(envHookText({root: '/tmp/root', plat: 'win32'}), '');
+});
+
+test('Agents Window hook survives the CLI takeover switch and removes independently', (t) => {
+  const {base} = workspace(t);
+  const file = path.join(base, 'shellrc');
+  fs.writeFileSync(file, '# user config\n');
+  assert.equal(installShellHook({root: '/tmp/root', file}).installed, true);
+  const first = installEnvHook({root: '/tmp/root', file});
+  assert.equal(first.supported, true);
+  assert.equal(first.changed, true);
+  assert.equal(envHookStatus({file}).installed, true);
+  // Idempotent: a second install replaces the block instead of duplicating it.
+  assert.equal(installEnvHook({root: '/tmp/root', file}).changed, false);
+  let text = fs.readFileSync(file, 'utf8');
+  assert.equal((text.match(/# >>> cursor-bridge agents-window >>>/g) || []).length, 1);
+
+  // Switching the CLI takeover off must not remove the Agents Window injection.
+  removeShellHook({file});
+  text = fs.readFileSync(file, 'utf8');
+  assert.doesNotMatch(text, /# >>> cursor-bridge >>>/);
+  assert.match(text, /# >>> cursor-bridge agents-window >>>/);
+
+  // Removing the env hook must leave the CLI takeover block alone.
+  assert.equal(installShellHook({root: '/tmp/root', file}).installed, true);
+  assert.equal(removeEnvHook({file}).removed, true);
+  text = fs.readFileSync(file, 'utf8');
+  assert.match(text, /# >>> cursor-bridge >>>/);
+  assert.doesNotMatch(text, /agents-window/);
+  assert.match(text, /# user config/);
+  // Removing twice is a no-op rather than an error.
+  assert.equal(removeEnvHook({file}).removed, false);
 });
 
 test('cursor-agent compatibility uses its own tested build', () => {

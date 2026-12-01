@@ -192,3 +192,31 @@ HTTPS_PROXY=http://127.0.0.1:58160 cursor-agent -p --trust --model <hash> '只�
 # 5. 观察引擎日志
 tail -f ~/.config/magpie-cursor-bridge/engine.log
 ```
+
+---
+
+## 八、Agents Window（Molten）环境注入
+
+Molten 的 `grok-agents` 守护进程不读 IDE 的 `settings.json`，也不认 `MOLTEN_GLASS_PROXY_ROUTES`；它只从进程环境读取 `HTTPS_PROXY`。桥接自 0.2.46 起在 shell rc 中写入独立块，仅在 `VSCODE_RESOLVING_ENVIRONMENT=1` 时 source `agent-env`，因此普通终端不受影响。
+
+验证要点：
+
+```bash
+# 1. 完全退出并重开 Grok Build，确认 daemon 已启动
+pgrep -fl grok-agents
+
+# 2. daemon 启动参数不应包含 --local-loop
+ps -p <daemon pid> -o command=
+
+# 3. daemon 日志应出现代理路由；lsof 应连到桥接端口
+tail -n 80 ~/.grok/agent-host-daemon/daemon.log | grep 'node http and https'
+lsof -p <daemon pid> -a -iTCP -sTCP:ESTABLISHED
+```
+
+0.2.46 同时修正了 Statsig 哈希：客户端使用 `hash*31+charCode` 的十进制键，旧版 base36 键导致 Molten 读不到 `agent_host_local_loop=false`。若仍在使用旧引擎，可临时写入 gate 覆盖（路径随安装形态变化：托管版在 `~/.grok/build-desktop/cloud-blobs/`，本地版在 `~/.molten-glass/cloud-blobs/`）：
+
+```json
+{"agent_host_local_loop": {"value": false, "expiresAt": null}}
+```
+
+该文件由 Molten 自己管理，切换任意 feature flag 时可能被整份重写，只能作为应急手段。

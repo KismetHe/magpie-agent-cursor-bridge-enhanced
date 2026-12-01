@@ -9,7 +9,7 @@ import {read as readBridgeSettings, write as writeBridgeSettings, defaults as br
 import {atomic, restoreProxy} from '../lib/settings.js';
 import {cursorCompatibility, compareVersions} from '../lib/compatibility.js';
 import {cursorNetworkFor} from '../lib/cursor-network.js';
-import {agentStatus, installWrapper, removeWrapper, installShellHook, removeShellHook, installEntry, removeEntry} from '../lib/cursor-agent.js';
+import {agentStatus, installWrapper, removeWrapper, installShellHook, removeShellHook, installEnvHook, installEntry, removeEntry} from '../lib/cursor-agent.js';
 import {orcaStatus, reconcileOrca} from '../lib/orca.js';
 import {version} from '../version.js';
 import {readDatabase, readRecentCalls, cleanDatabase} from './database.js';
@@ -1273,6 +1273,10 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
           }
           if (body.action === 'hook-install') {
             const result = installShellHook({root: p.root, home: p.home});
+            // The Agents Window hook is independent of the CLI switch, but
+            // enabling takeover is a good moment to make sure an upgraded
+            // install has it too.
+            try { installEnvHook({root: p.root, home: p.home}); } catch { /* best effort */ }
             log(`cursor-agent shell hook installed: ${result.path}`);
             return sendJson(res, 200, {ok: true, ...result});
           }

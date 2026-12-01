@@ -1871,6 +1871,7 @@
   function renderAgentCli(agent, orca = {}) {
     const compat = agent.compatibility || {};
     const hook = agent.shellHook || {};
+    const envHook = agent.envHook || {};
     const orcaState = orcaView(orca, agent.entry);
     const versionText = agent.version
       ? `${agent.version}${compat.tested ? ' · 已实测' : ' · 未验证'}`
@@ -1883,6 +1884,8 @@
         {tone: agent.wrapperInstalled && agent.wrapperOnPath ? 'ok' : 'warn', title: agent.wrapperFile}),
       item('直接接管', hook.supported ? (hook.installed ? '已启用' : '未启用') : '当前平台不支持',
         {tone: hook.installed ? 'ok' : (hook.supported ? '' : 'warn'), title: hook.path || 'Windows 请使用 cursor-agent-bridge'}),
+      item('Agents Window', envHook.supported ? (envHook.installed ? '代理环境已启用' : '未启用') : '当前平台不支持',
+        {tone: envHook.installed ? 'ok' : (envHook.supported ? '' : 'warn'), title: envHook.path || '仅支持 zsh / bash'}),
       item('官方入口', !agent.entry?.entryPresent
         ? '未检测到'
         : (agent.entry.installed ? '已接管' : '未接管'), {

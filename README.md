@@ -2,11 +2,11 @@
 
 **无需 Grok Build（Cursor）订阅也能用**：本插件把 **Magpie** 中配置的模型与路由组接入 Grok Build 的模型菜单，默认隐藏 Grok Build Auto 入口，保留 Grok Build 原有登录与 Tab 补全；也可开启「显示 Grok Build 官方模型」，让官方模型与 Magpie 模型同时可选。
 
-- **当前版本**：`0.2.43`（本地增强版）
+- **当前版本**：`0.2.44`（本地增强版）
 - **适配范围**：Grok Build（Cursor）3.28.x ～ 3.32.24（已实测；3.32.24 已验证）；控制台会读取本机实际版本，超出范围时标记「未验证」并建议先运行自检
 - **平台支持**：macOS（Apple Silicon 与 Intel x64，LaunchAgent 守护；Intel 引擎为 `bin/darwin-x64/cursor-magpie-bridge`）、Windows x64（启动文件夹 VBS 守护，被安全软件拦截时自动回退到 `HKCU` Run 注册表项，`bin/win32-x64/cursor-magpie-bridge.exe`，无需管理员权限即可常驻；首次信任证书需一次管理员确认）与 Linux x64/arm64（systemd 用户单元守护，`bin/linux-<arch>/cursor-magpie-bridge`；证书写入 Grok Build `argv.json` 与用户 NSS 库，无需 root；无 systemd 用户实例时回退为分离进程）
 - **与上游的关系**：基于 [nodlles/magpie-agent-cursor-bridge](https://github.com/nodlles/magpie-agent-cursor-bridge) `v0.2.2` 与本机 fork 增补，原生核心来自 [leookun/cursor-byok v1.0.1](https://github.com/leookun/cursor-byok/tree/v1.0.1)；Linux 适配参考 [Ice0828/magpie-agent-cursor-bridge-linux](https://github.com/Ice0828/magpie-agent-cursor-bridge-linux)
-- **本仓库定位**：公开增强版，GitHub topic 已标记 `magpie-plugin`；可从 Magpie 插件页安装 `github:kingchen95272025/magpie-agent-cursor-bridge-enhanced#v0.2.43`，也支持本机源码安装
+- **本仓库定位**：公开增强版，GitHub topic 已标记 `magpie-plugin`；可从 Magpie 插件页安装 `github:kingchen95272025/magpie-agent-cursor-bridge-enhanced#v0.2.44`，也支持本机源码安装
 - **变更记录**：[CHANGELOG.md](CHANGELOG.md)
 
 ---
@@ -214,7 +214,7 @@ Grok Build 请求里的 `requested_model.model_id` 是桥接生成的 `model_has
 
 > 图文版完整教程（含 Magpie 基础概念、供应商维护与真实控制台截图）见 [docs/plugin-usage.md](docs/plugin-usage.md)。
 >
-> 使用前请先在 Magpie 中添加供应商、测试 API Key，并在 Agents 中为 Cursor · Magpie Bridge 分配模型或路由组；供应商 Key 由 Magpie 保存，本插件只使用 Magpie 的本地网关与 Agent Key。
+> 使用前请先在 Magpie 中添加供应商、测试 API Key，并在 Agents 中为 Grok Build（Cursor）· Magpie Bridge 分配模型或路由组；供应商 Key 由 Magpie 保存，本插件只使用 Magpie 的本地网关与 Agent Key。
 
 ### 3.1 前置条件
 
@@ -229,7 +229,7 @@ Grok Build 请求里的 `requested_model.model_id` 是桥接生成的 `model_has
 从 Magpie 插件页安装（推荐）——在 **Magpie → Plugins** 添加固定版本地址：
 
 ```text
-github:kingchen95272025/magpie-agent-cursor-bridge-enhanced#v0.2.43
+github:kingchen95272025/magpie-agent-cursor-bridge-enhanced#v0.2.44
 ```
 
 安装后在终端运行一次包内初始化：
@@ -249,13 +249,13 @@ bash setup.command
 
 1. 校验二进制摘要与版本配对（`integrity.json` 分别固定插件版本 `version` 与随包引擎版本 `engineVersion`，分平台摘要见 `platforms`）；
 2. 复用已有证书，或在首次安装时生成本机 CA 并完成平台信任：macOS 请求系统授权、Windows 加入本机 Root、Linux 写入 Grok Build `argv.json` 并尽力导入用户 NSS 库；
-3. 把完整版本目录 stage 到 `releases/0.2.43-xxxxxx`；载荷、引擎与运行时都未变化时直接复用已有目录，各平台只保留当前激活的 release；
+3. 把完整版本目录 stage 到 `releases/0.2.44-xxxxxx`；载荷、引擎与运行时都未变化时直接复用已有目录，各平台只保留当前激活的 release；
 4. 把 `~/.local/share/magpie-cursor-bridge` 注册为本地 Magpie 插件；
 5. 停止旧后台、切换服务定义（LaunchAgent / 启动文件夹或 Run 注册表项 / systemd 用户单元）、启动新后台。
 
-完成后在 **Magpie → Agents** 选择 **Cursor · Magpie Bridge** 和一个模型，再重启 Grok Build。也可以直接在插件控制台的「连接模型」卡片中从 Magpie 模型目录选择并点「连接并启动」：控制台会调用 Magpie 的 agent 接口写入连接，随后自动拉起原生引擎；首次安装时连后台服务也一并启动。**未选择模型时原生引擎显示「等待连接」属于正常待机（省电）状态，不是故障**，选择模型后数秒内会变为「运行中」。
+完成后在 **Magpie → Agents** 选择 **Grok Build（Cursor）· Magpie Bridge** 和一个模型，再重启 Grok Build。也可以直接在插件控制台的「连接模型」卡片中从 Magpie 模型目录选择并点「连接并启动」：控制台会调用 Magpie 的 agent 接口写入连接，随后自动拉起原生引擎；首次安装时连后台服务也一并启动。**未选择模型时原生引擎显示「等待连接」属于正常待机（省电）状态，不是故障**，选择模型后数秒内会变为「运行中」。
 
-Windows x64 不必使用终端：在 Magpie 的 **Cursor · Magpie Bridge** 行菜单打开「桥接控制台」，点「启动」即可，等价于在包目录执行 `node install.js setup`。Windows 的差异：
+Windows x64 不必使用终端：在 Magpie 的 **Grok Build（Cursor）· Magpie Bridge** 行菜单打开「桥接控制台」，点「启动」即可，等价于在包目录执行 `node install.js setup`。Windows 的差异：
 
 1. 随包引擎只把 **LocalMachine Root** 里的证书视为已受信任，因此证书会加入本机「受信任的根证书颁发机构」，首次启动弹出一次 UAC 管理员确认；之后不再询问。若取消授权，控制台会提示证书未受信任。
 2. 登录自启优先写入 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\local.magpie.cursor-bridge.vbs`（通过 WScript 隐藏窗口启动），不使用计划任务，普通用户即可安装与卸载。若该文件被安全软件拦截/删除，安装器会改用 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 注册表项，命令指向安装目录下同样隐藏窗口的 `supervisor-launch.vbs`；两种方式都不可用时只提示警告并继续启动后台，setup 不会失败。重跑 setup 或点「启动」会重新尝试启动文件夹方式并清理兜底项。
@@ -298,10 +298,10 @@ magpie cursor-bridge default        # 断开，Grok Build 恢复原代理
 
 Magpie 的代理卡片内部是内置 UI，插件无法把控件插进那张卡片。本插件通过 Magpie 的 **Agent 行菜单**提供入口（Magpie 0.1.3830 实测）：
 
-- 在 **Cursor · Magpie Bridge** 行的把手（或右键）选择「桥接控制台」；侧栏「插件」组也会出现同名页面。
+- 在 **Grok Build（Cursor）· Magpie Bridge** 行的把手（或右键）选择「桥接控制台」；侧栏「插件」组也会出现同名页面。
 - Agent 行与侧栏页使用 Grok Build（Cursor）官方图标（`ui/cursor.svg`，沿用原图标）。
 - 打开后跳转到本机控制台 `127.0.0.1:3580`（首次进入的引导页可修改端口）。
-- `magpie.actions` 的菜单项对全部 Agent 行生效；从其他 Agent 行打开时会提示该入口只服务于 Cursor · Magpie Bridge。
+- `magpie.actions` 的菜单项对全部 Agent 行生效；从其他 Agent 行打开时会提示该入口只服务于 Grok Build（Cursor）· Magpie Bridge。
 
 控制台提供：
 
@@ -334,7 +334,7 @@ bash setup.command status    # 输出 status.json 原文
 
 ```json
 {
-  "version": "0.2.43",
+  "version": "0.2.44",
   "state": "connected",
   "mode": "lite",
   "engineMode": "lite",
@@ -390,7 +390,7 @@ bash setup.command uninstall
 | 修改代理后桥接暂停 | 检测到外部程序改动 `http.proxy` | 在 Magpie 中断开后重新连接 |
 | 更新后仍是旧行为 | 后台未切换 | 重跑 `setup.command`，必要时重启 Grok Build |
 | Agent 行菜单没有「桥接控制台」 | 插件宿主仍加载旧清单 | 在 Magpie 插件页关闭再开启本插件，或重启 Magpie |
-| 从其他 Agent 行打开控制台被提示 | `magpie.actions` 对全部 Agent 行生效 | 从 Cursor · Magpie Bridge 行打开，或直接用侧栏插件页 |
+| 从其他 Agent 行打开控制台被提示 | `magpie.actions` 对全部 Agent 行生效 | 从 Grok Build（Cursor）· Magpie Bridge 行打开，或直接用侧栏插件页 |
 | 控制台打不开 / 端口被占用 | 控制服务未启动或端口冲突 | 在引导页修改控制端口后重试；确认插件处于开启状态 |
 | 控制台没有样式、按钮无响应 | 沙箱页的 CSP 拦截了外链资源 | 升级到包含 CSP 修复的版本；旧页面强制刷新或重新打开 |
 | 控制台提示「控制口令无效」或「控制服务不可达」 | 页面在控制服务重启（插件重载、端口切换、升级）前打开，内联令牌已过期 | 点「刷新页面」或重新打开控制台；新版页面会自动重载一次 |
@@ -588,7 +588,7 @@ node test/manual-lifecycle.mjs
 
 | 目标 | 方法 |
 |---|---|
-| 看后台状态 | `bash setup.command status`（Windows：`node install.js status`），或 Magpie → Cursor · Magpie Bridge 行菜单「桥接控制台」 |
+| 看后台状态 | `bash setup.command status`（Windows：`node install.js status`），或 Magpie → Grok Build（Cursor）· Magpie Bridge 行菜单「桥接控制台」 |
 | 看桥接诊断 | macOS/Linux：`~/.config/magpie-cursor-bridge/engine.log`；Windows：`%APPDATA%\magpie-cursor-bridge\engine.log`；控制台「日志与诊断」可直接读取尾部、查看错误归类，并把脱敏诊断包写入 `data/diagnostics/` |
 | 运行分层自检 | 控制台「日志与诊断」→「运行自检」；覆盖插件版本、Magpie 连接、引擎、代理端口、MITM 证书、网关目录与可选模型请求 |
 | 看最近调用 | 控制台「最近调用」卡片，或 `GET /api/calls?limit=25&errors=1`；来自 `llm_calls` 的模型、耗时、token 与脱敏错误摘要 |
@@ -609,7 +609,7 @@ node test/manual-lifecycle.mjs
 
 ### 5.1 差异总览
 
-| 项目 | 上游 0.2.2 | 增强版 0.2.43 | 机制 |
+| 项目 | 上游 0.2.2 | 增强版 0.2.44 | 机制 |
 |---|---|---|---|
 | Grok Build 3.29+ / 3.30.20 | ❌ 30 秒后 “Connection stalled” | ✅ 正常对话 | 上行编码从 hex 文本改为原始 protobuf 字节 |
 | `BidiAppend` 载荷 | 只接受 `data`（tag 1，hex） | `data_binary`（tag 4）优先，`data` 兜底 | 同一消息的两种编码，共用一个解码器 |
@@ -618,7 +618,7 @@ node test/manual-lifecycle.mjs
 | Grok Build 3.27 / 3.28.x | ✅ | ✅ | 公共路径未改动 |
 | 运行模式 | 仅文件库 | 默认 + 轻量（内存库） | 轻量模式不写 `bridge.db`，适合磁盘敏感或只做转发的场景 |
 | Multitask 后台子代理 | 完成后不接管，子代理停在 Stopped | 完成即唤醒父代理，状态回写 Success | 完成通知进入运行时，不再当作 unsupported action 丢弃 |
-| 分发方式 / 版本 | GitHub 插件页 / 0.2.2 | 本机 fork / 0.2.43 | 避免与上游 release 目录、摘要互相覆盖 |
+| 分发方式 / 版本 | GitHub 插件页 / 0.2.2 | 本机 fork / 0.2.44 | 避免与上游 release 目录、摘要互相覆盖 |
 
 ### 5.2 0.2.7：Multitask 后台子代理完成后的接管
 

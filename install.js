@@ -114,7 +114,7 @@ try {
         // bridge environment without touching the official binary.
         let cliHook=null;
         try { cliHook=installShellHook({root:p.root}); } catch(error) { console.log(`Grok Build CLI 直接接管未启用：${error.message}`); }
-        console.log(`已安装 v${manifest.version}。在 Magpie → Agents 选择 Cursor · Magpie Bridge 和模型；首次连接后重启 Grok Build。`);
+        console.log(`已安装 v${manifest.version}。在 Magpie → Agents 选择 Grok Build（Cursor）· Magpie Bridge 和模型；首次连接后重启 Grok Build。`);
         if(cliWrapper) console.log(cliWrapper.onPath
           ? '已安装 cursor-agent 包装器：用 cursor-agent-bridge 启动命令行版即可使用同一套模型。'
           : `已安装 cursor-agent 包装器（${cliWrapper.path}），该目录不在 PATH；可在控制台「Grok Build CLI 接管」中复制完整启动命令。`);

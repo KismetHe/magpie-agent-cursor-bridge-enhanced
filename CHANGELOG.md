@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.44（Agent 显示名同步为 Grok Build（Cursor）· Magpie Bridge）
+
+- Magpie → Agents 的插件行显示名从「Cursor · Magpie Bridge」改为「Grok Build（Cursor）· Magpie Bridge」，与 0.2.43 的品牌文案保持一致；插件 id `cursor-bridge`、配置目录与 `connection.json` 不变，已有连接无需重新配置。
+- 控制台页面归属判断同时匹配新旧名称：升级瞬间若 Magpie 仍缓存旧清单，从本插件行打开入口也不会被误判为「其他 Agent 行」。
+- README、使用教程、推广文与安装输出中的 Agent 行名称同步更新。
+- 版本号升至 0.2.44；原生引擎不变（`engineVersion` 仍为 0.2.16）。
+- 全量 168 项测试，158 通过、10 项按平台跳过。
+
 ## 0.2.43（Grok Build 品牌更名与实测范围更新）
 
 - **品牌更名**：Cursor 已更名为 Grok Build。所有用户可见文案统一改称 Grok Build，关键位置保留「Grok Build（Cursor）」双说明：README 标题与首段、控制台页面标题、兼容性提示、安装与卸载输出、supervisor 暂停原因、诊断提示、插件 notice、npm 描述与 Magpie 插件页标题；`docs/plugin-usage.md`、`docs/promo-article.md`、`docs/cursor-agent-takeover.md` 同步更新。

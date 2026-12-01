@@ -1,6 +1,6 @@
 # Grok Build（Cursor）· Magpie Bridge 插件使用教程
 
-> 适用版本：`0.2.43`。本文控制台截图来自真实实例；本地路径、PID、模型名与部分列表已脱敏或替换为示例数据。
+> 适用版本：`0.2.44`。本文控制台截图来自真实实例；本地路径、PID、模型名与部分列表已脱敏或替换为示例数据。
 
 ---
 
@@ -36,7 +36,7 @@ Magpie 是本机的**模型网关与路由层**：它把不同供应商的模型
    └─ 本地网关 127.0.0.1:3425/v1（OpenAI 兼容）
         │
         ▼
-Agent（Cursor · Magpie Bridge 等）
+Agent（Grok Build（Cursor）· Magpie Bridge 等）
         │
         ▼
 Grok Build
@@ -61,7 +61,7 @@ Grok Build
 2. 测试供应商，确认模型列表可用；
 3. 在 Magpie 选择/整理要用的模型，必要时给模型起显示名；
 4. 如果有多家供应商或多个模型，建议创建一个路由组；
-5. 在 Magpie → Agents 中选择 **Cursor · Magpie Bridge** 和模型/路由组；
+5. 在 Magpie → Agents 中选择 **Grok Build（Cursor）· Magpie Bridge** 和模型/路由组；
 6. 再安装、启动本插件，重启 Grok Build。
 
 ---
@@ -134,7 +134,7 @@ magpie model name <provider/model> --reset
 2. 添加成员模型（可以是不同供应商）；
 3. 选择路由策略：按顺序、轮询、按用量、按配额、最快、最便宜、权重、备用等；
 4. 选择会话粘性（session / turn / auto / off）；
-5. 保存后，在 Agents 中把 Cursor · Magpie Bridge 连接到 `group/<id>`。
+5. 保存后，在 Agents 中把 Grok Build（Cursor）· Magpie Bridge 连接到 `group/<id>`。
 
 CLI 示例：
 
@@ -152,10 +152,10 @@ Bridge 会把 `group/<id>` 当作一个普通模型同步到 Grok Build 菜单�
 
 | 层 | 位置 | 作用 |
 |---|---|---|
-| **Magpie 可见性** | Magpie → Agent（Cursor · Magpie Bridge）的可见模型 / `magpie visible` | 决定这个 Agent 能拿到哪些模型；不在范围内的模型 Bridge 根本收不到 |
+| **Magpie 可见性** | Magpie → Agent（Grok Build（Cursor）· Magpie Bridge）的可见模型 / `magpie visible` | 决定这个 Agent 能拿到哪些模型；不在范围内的模型 Bridge 根本收不到 |
 | **Bridge 菜单显示** | 控制台 → 模型显示名 → 「菜单」勾选 | 决定 Grok Build 菜单里显示哪些模型；隐藏只影响展示，不改变路由 |
 
-排查顺序：先在 Magpie 确认模型/路由组已分配给 Cursor · Magpie Bridge，再检查 Bridge 的菜单勾选与搜索条件。
+排查顺序：先在 Magpie 确认模型/路由组已分配给 Grok Build（Cursor）· Magpie Bridge，再检查 Bridge 的菜单勾选与搜索条件。
 
 ### 2.6 网关与运行状态
 
@@ -198,7 +198,7 @@ Bridge 会把 `group/<id>` 当作一个普通模型同步到 Grok Build 菜单�
 在 **Magpie → Plugins** 添加快捷安装地址（固定版本）：
 
 ```text
-github:<owner>/magpie-agent-cursor-bridge-enhanced#v0.2.43
+github:<owner>/magpie-agent-cursor-bridge-enhanced#v0.2.44
 ```
 
 完整地址见 README 顶部的安装地址，把末尾 tag 换成目标版本即可。
@@ -209,7 +209,7 @@ github:<owner>/magpie-agent-cursor-bridge-enhanced#v0.2.43
 bash "$HOME/.config/magpie/plugins/node_modules/magpie-agent-cursor-bridge/setup.command"
 ```
 
-Windows 可直接打开 **Cursor · Magpie Bridge** 行菜单 →「桥接控制台」，点「启动」。
+Windows 可直接打开 **Grok Build（Cursor）· Magpie Bridge** 行菜单 →「桥接控制台」，点「启动」。
 
 ### 4.2 本机源码安装
 
@@ -218,16 +218,16 @@ cd <项目目录>
 bash setup.command
 ```
 
-初始化会完成：版本与 SHA-256 校验、生成本机 CA 并信任、stage 运行目录、注册 Magpie 插件、启动后台服务。之后在 **Magpie → Agents** 选择 **Cursor · Magpie Bridge** 和一个模型，重启 Grok Build 即可。
+初始化会完成：版本与 SHA-256 校验、生成本机 CA 并信任、stage 运行目录、注册 Magpie 插件、启动后台服务。之后在 **Magpie → Agents** 选择 **Grok Build（Cursor）· Magpie Bridge** 和一个模型，重启 Grok Build 即可。
 
 > 未选择模型时原生引擎处于「等待连接」待机状态，这不是故障。
 
 ### 4.3 在 Magpie 连接模型
 
-![Magpie Agents 页面中的 Cursor · Magpie Bridge](images/magpie-agents.png)
+![Magpie Agents 页面中的 Grok Build（Cursor）· Magpie Bridge](images/magpie-agents.png)
 
 1. 打开 **Magpie → Agents**；
-2. 找到 **Cursor · Magpie Bridge** 一行；
+2. 找到 **Grok Build（Cursor）· Magpie Bridge** 一行；
 3. 在右侧下拉框选择模型或路由组（如 `group/<id>`），打开行尾开关；
 4. 点「详情」可以展开模型列表、上下文窗口与连接文件；
 5. 首次连接后重启 Grok Build，让代理设置与模型菜单生效。
@@ -241,7 +241,7 @@ bash setup.command
 Bridge 控制台的入口有三个位置，打开的是同一个本机页面 `http://127.0.0.1:3580`：
 
 1. **Magpie 左侧栏 → 插件 → Grok Build（Cursor）桥接控制台**（下图红框）；
-2. **Magpie → Agents → Cursor · Magpie Bridge 行菜单**中的「桥接控制台」；
+2. **Magpie → Agents → Grok Build（Cursor）· Magpie Bridge 行菜单**中的「桥接控制台」；
 3. 插件页「已安装」中的 `magpie-agent-cursor-bridge-enhanced`，其说明写明会「为侧栏添加一个页面」并「在 Agent 的菜单中添加菜单项」。
 
 ![左侧栏的 Grok Build（Cursor）桥接控制台入口](images/magpie-sidebar-console.png)
@@ -250,7 +250,7 @@ Bridge 控制台的入口有三个位置，打开的是同一个本机页面 `ht
 
 ### 5.2 总览
 
-打开 **Magpie → Cursor · Magpie Bridge → 桥接控制台**，或直接访问 `http://127.0.0.1:3580`。
+打开 **Magpie → Grok Build（Cursor）· Magpie Bridge → 桥接控制台**，或直接访问 `http://127.0.0.1:3580`。
 
 ![控制台总览](images/console-overview.png)
 

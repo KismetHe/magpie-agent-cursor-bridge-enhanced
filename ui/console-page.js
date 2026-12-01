@@ -107,10 +107,10 @@
         acted = true;
         if (id !== 'console') return;
         const label = `${agent?.id || ''} ${agent?.name || ''}`.trim();
-        const ours = !label || /cursor-bridge/i.test(label) || /Cursor\s*·\s*Magpie Bridge/i.test(label);
+        const ours = !label || /cursor-bridge/i.test(label) || /(Grok Build（Cursor）|Cursor)\s*·\s*Magpie Bridge/i.test(label);
         if (!ours) {
-          $('hint').textContent = `这是「${agent?.name || agent?.id}」的菜单；此入口只服务于 Cursor · Magpie Bridge。`;
-          $('tip').textContent = '请从 Cursor · Magpie Bridge 那一行的菜单打开。';
+          $('hint').textContent = `这是「${agent?.name || agent?.id}」的菜单；此入口只服务于 Grok Build（Cursor）· Magpie Bridge。`;
+          $('tip').textContent = '请从 Grok Build（Cursor）· Magpie Bridge 那一行的菜单打开。';
           return;
         }
         openConsole();

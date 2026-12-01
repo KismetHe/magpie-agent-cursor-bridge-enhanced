@@ -37,5 +37,9 @@ strings=subprocess.check_output(['strings',str(b)],text=True)
 assert engine_version in strings.splitlines(), f'engine version {engine_version} missing from the PE'
 data['version']=json.loads((p/'package.json').read_text())['version']
 data.setdefault('platforms',{})['win32-x64']=hashlib.sha256(b.read_bytes()).hexdigest()
+# A rebuilt engine satisfies the global engineVersion; drop the stale pin.
+if data.get('platformEngineVersions'):
+    data['platformEngineVersions'].pop('win32-x64',None)
+    if not data['platformEngineVersions']: data.pop('platformEngineVersions')
 (p/'integrity.json').write_text(json.dumps(data,indent=2)+'\n')
 PY

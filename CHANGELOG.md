@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.45（修复 Grok Build 3.33 子代理完成通知被拒导致 Stopped with error）
+
+- **现象**：Grok Build 3.33.4 的 Multitask 子代理完成后，界面偶发显示「Stopped with error」，并约每 90 秒重试一次完成上报；桥接日志同时出现 `400 Cursor subagent request must include both parent headers`。子代理本身正常完成（`Run ended outcome=Completed`），父代理也收到了工具结果，出错的是完成通知回传。
+- **根因一**：3.33 的 `background_task_completion` 请求只带 `x-parent-request-id` / `x-root-parent-request-id`，不带 `x-parent-agent-tool-call-id`；父工具调用 id 实际在请求体 `BackgroundTaskCompletion.tool_call_id` 里。上游要求两个 header 同时存在，只带一个就 400。
+- **根因二**：完成通知被受理后，客户端在同一 `request_id` 上继续发送的 append（心跳、exec 结果等）不再重复携带任何 parent header；这些请求同样被 400，导致整个唤醒 run 失败并触发客户端重试。
+- 修复：recognized completion 从请求体补全父 tool call id；已绑定 parent 的 transport 对后续 append 跳过 header 校验并复用原 parent；无法确定父 transport 的 completion 返回 200 确认（父代理早已通过工具结果拿到输出），不再让客户端把 composer 收敛为 aborted/error。
+- 诊断：parent header 不完整时记录四个 header 的存在性与 completion body 的 tool call id，便于后续版本差异排查。
+- 验证：合成探针在同一 `request_id` 上先后发送「缺 tool_call_id 的 completion」与「无 parent header 的后续 append」，两次均返回 200；日志确认补全与复用路径生效。
+- 平台：darwin-arm64、darwin-x64、win32-x64 引擎升至 `0.2.19`。Linux 引擎本次未重建，保持 `0.2.16`；`integrity.json` 新增 `platformEngineVersions` 分平台版本 pin，重建任一平台时构建脚本会自动清除对应旧 pin。
+- 兼容性：实测上限从 3.32.24 提升到 3.33.4（本次在 Grok Build 3.33.4 上完成子代理、对话与工具调用实测），控制台、README、使用教程与推广文同步更新。
+- 版本号升至 0.2.45；全量 168 项测试，158 通过、10 项按平台跳过。
+
 ## 0.2.44（Agent 显示名同步为 Grok Build（Cursor）· Magpie Bridge）
 
 - Magpie → Agents 的插件行显示名从「Cursor · Magpie Bridge」改为「Grok Build（Cursor）· Magpie Bridge」，与 0.2.43 的品牌文案保持一致；插件 id `cursor-bridge`、配置目录与 `connection.json` 不变，已有连接无需重新配置。

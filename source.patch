@@ -118,7 +118,7 @@ index f069981..7c3e6bc 100644
  }
  
 diff --git a/server/src/api/cursor/handlers.rs b/server/src/api/cursor/handlers.rs
-index 623566a..6d9fcf7 100644
+index 623566a..031b28f 100644
 --- a/server/src/api/cursor/handlers.rs
 +++ b/server/src/api/cursor/handlers.rs
 @@ -236,6 +236,15 @@ async fn bidi_handler(
@@ -162,9 +162,182 @@ index 623566a..6d9fcf7 100644
      };
      if first_model.is_some() {
          trace.begin(
+@@ -299,20 +309,91 @@ async fn bidi_handler(
+         )
+         .await;
+     }
+-    let parent = match parent_headers(&parts.headers) {
+-        Ok(parent) => parent,
+-        Err(error) => {
+-            trace.request(
+-                "bidi_request",
+-                body,
+-                trace_outcome(
+-                    trace_metadata,
+-                    false,
+-                    "invalid_parent",
+-                    Some(error.to_string()),
+-                ),
+-            );
+-            return Err(error);
++    // A transport that already carries its parent does not need the parent
++    // headers repeated: Grok Build sends the follow-up appends of a completion
++    // stream (heartbeats, exec results) without them, and rejecting those would
++    // fail the whole wake-up run.
++    let parent_known = registry
++        .local(&decoded.request_id)
++        .await
++        .map(|handle| handle.parent().is_some())
++        .unwrap_or(false);
++    // Grok Build 3.33 sends a background completion with only the parent
++    // request headers; the parent tool call id travels in the completion body.
++    // Use it as the fallback so the completion reaches the parent transport
++    // instead of being rejected.
++    let completion_tool_call_id = background_completion_tool_call_id(&decoded);
++    let parent = if parent_known {
++        None
++    } else {
++        match parent_headers(&parts.headers, completion_tool_call_id) {
++            Ok(parent) => {
++                if completion_tool_call_id.is_some()
++                    && !parts
++                        .headers
++                        .contains_key("x-parent-agent-tool-call-id")
++                {
++                    tracing::info!(
++                        request_id = %decoded.request_id,
++                        conversation_id = conversation_id.as_deref().unwrap_or(""),
++                        completion_tool_call_id = completion_tool_call_id.unwrap_or(""),
++                        "parent tool call id supplied by background completion body"
++                    );
++                }
++                parent
++            }
++            Err(error) => {
++                tracing::warn!(
++                    request_id = %decoded.request_id,
++                    conversation_id = conversation_id.as_deref().unwrap_or(""),
++                    action = trace_metadata
++                        .get("action_type")
++                        .and_then(|value| value.as_str())
++                        .unwrap_or("none"),
++                    has_parent_request_id = parts.headers.contains_key("x-parent-request-id"),
++                    has_parent_tool_call_id = parts
++                        .headers
++                        .contains_key("x-parent-agent-tool-call-id"),
++                    has_root_parent_request_id = parts
++                        .headers
++                        .contains_key("x-root-parent-request-id"),
++                    direct_meta_parent_child_subagent = parts
++                        .headers
++                        .contains_key("x-direct-meta-parent-child-subagent"),
++                    completion_tool_call_id = completion_tool_call_id.unwrap_or(""),
++                    "rejecting bidi append with incomplete parent headers"
++                );
++                if decoded.is_background_task_completion() {
++                    // No parent transport can be woken for this report, but the
++                    // parent already received the subagent result through its tool
++                    // call. Rejecting it makes Grok Build finalize the composer as
++                    // aborted/error and retry the append every ~90 s, so accept the
++                    // report and let the client clear its background completion
++                    // queue.
++                    trace.request(
++                        "bidi_request",
++                        body,
++                        trace_outcome(
++                            trace_metadata,
++                            true,
++                            "completion_without_parent",
++                            None,
++                        ),
++                    );
++                    return Ok(accepted_response());
++                }
++                trace.request(
++                    "bidi_request",
++                    body,
++                    trace_outcome(
++                        trace_metadata,
++                        false,
++                        "invalid_parent",
++                        Some(error.to_string()),
++                    ),
++                );
++                return Err(error);
++            }
+         }
+     };
+     match bidi::append(&registry, decoded, parent).await {
+@@ -344,6 +425,17 @@ async fn bidi_handler(
+     Ok(response)
+ }
+ 
++/// The empty protobuf acknowledgement BidiAppend returns on success.
++fn accepted_response() -> Response<Body> {
++    let mut response = Response::new(Body::empty());
++    *response.status_mut() = StatusCode::OK;
++    response.headers_mut().insert(
++        header::CONTENT_TYPE,
++        HeaderValue::from_static("application/proto"),
++    );
++    response
++}
++
+ fn trace_outcome(
+     mut metadata: serde_json::Value,
+     accepted: bool,
+@@ -368,9 +460,16 @@ async fn buffered(request: Request<Body>) -> Result<(axum::http::request::Parts,
+     Ok((parts, body))
+ }
+ 
+-fn parent_headers(headers: &HeaderMap) -> Result<Option<TransportParent>> {
+-    let request_id = header_text(headers, "x-parent-request-id")?;
+-    let tool_call_id = header_text(headers, "x-parent-agent-tool-call-id")?;
++fn parent_headers(
++    headers: &HeaderMap,
++    fallback_tool_call_id: Option<&str>,
++) -> Result<Option<TransportParent>> {
++    let request_id = header_text(headers, "x-parent-request-id")?.filter(|id| !id.is_empty());
++    // Grok Build only sends the parent request headers with a background
++    // completion; the tool call id is part of the completion body.
++    let tool_call_id = header_text(headers, "x-parent-agent-tool-call-id")?
++        .filter(|id| !id.is_empty())
++        .or(fallback_tool_call_id.filter(|id| !id.is_empty()));
+     match (request_id, tool_call_id) {
+         (None, None) => Ok(None),
+         (Some(request_id), Some(tool_call_id)) => Ok(Some(TransportParent {
+@@ -383,6 +482,28 @@ fn parent_headers(headers: &HeaderMap) -> Result<Option<TransportParent>> {
+     }
+ }
+ 
++/// The first tool call id carried by a background task completion. Grok Build
++/// sends the completion body with the parent request header; the tool call id
++/// may arrive only here, never as `x-parent-agent-tool-call-id`.
++fn background_completion_tool_call_id(decoded: &bidi::DecodedAppend) -> Option<&str> {
++    let agent::agent_client_message::Message::RunRequest(request) =
++        decoded.message.message.as_ref()?
++    else {
++        return None;
++    };
++    let agent::conversation_action::Action::BackgroundTaskCompletionAction(action) = request
++        .action
++        .as_ref()
++        .and_then(|action| action.action.as_ref())?
++    else {
++        return None;
++    };
++    action
++        .completions
++        .first()
++        .and_then(|completion| completion.tool_call_id.as_deref())
++}
++
+ fn header_text<'a>(headers: &'a HeaderMap, name: &str) -> Result<Option<&'a str>> {
+     headers
+         .get(name)
 diff --git a/server/src/bin/cursor-magpie-bridge.rs b/server/src/bin/cursor-magpie-bridge.rs
 new file mode 100644
-index 0000000..ef96da6
+index 0000000..09bb621
 --- /dev/null
 +++ b/server/src/bin/cursor-magpie-bridge.rs
 @@ -0,0 +1,231 @@
@@ -207,7 +380,7 @@ index 0000000..ef96da6
 +            "group_name":"Magpie", "type":"openai", "base_url": c.gateway.trim_end_matches('/'),
 +            "api_key":c.key, "tooltip_data":format!("Magpie / {}",m.id), "model_id":m.id,
 +            "context_window_tokens":m.context.filter(|v| *v > 0),
-+            "custom_headers_enabled":true, "custom_headers":{"User-Agent":"cursor-magpie-bridge/0.2.16"}
++            "custom_headers_enabled":true, "custom_headers":{"User-Agent":"cursor-magpie-bridge/0.2.19"}
 +        }))?)
 +    }).collect()
 +}
@@ -238,11 +411,11 @@ index 0000000..ef96da6
 +    );
 +    let argument = std::env::args().nth(1);
 +    if argument.as_deref() == Some("--version") {
-+        println!("0.2.16");
++        println!("0.2.19");
 +        return Ok(());
 +    }
 +    if argument.as_deref() == Some("--help") || argument.is_none() {
-+        println!("cursor-magpie-bridge 0.2.16\nUsage: cursor-magpie-bridge --init-ca | CONNECTION.json\nRequires CURSOR_BYOK_DATA_DIR (absolute path). --init-ca never modifies certificate trust.");
++        println!("cursor-magpie-bridge 0.2.19\nUsage: cursor-magpie-bridge --init-ca | CONNECTION.json\nRequires CURSOR_BYOK_DATA_DIR (absolute path). --init-ca never modifies certificate trust.");
 +        return Ok(());
 +    }
 +    // A dedicated directory is mandatory: never open the desktop BYOK database.

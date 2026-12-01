@@ -28,5 +28,9 @@ digest=hashlib.sha256(b.read_bytes()).hexdigest()
 data['version']=json.loads((p/'package.json').read_text())['version']
 data['engine']=digest
 data.setdefault('platforms',{})['darwin-arm64']=digest
+# A rebuilt engine satisfies the global engineVersion; drop the stale pin.
+if data.get('platformEngineVersions'):
+    data['platformEngineVersions'].pop('darwin-arm64',None)
+    if not data['platformEngineVersions']: data.pop('platformEngineVersions')
 (p/'integrity.json').write_text(json.dumps(data,indent=2)+'\n')
 PY

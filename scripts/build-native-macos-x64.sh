@@ -49,5 +49,9 @@ else:
     assert reported==engine_version, f'expected engine {engine_version}, got {reported}'
 data['version']=manifest['version']
 data.setdefault('platforms',{})['darwin-x64']=hashlib.sha256(binary.read_bytes()).hexdigest()
+# A rebuilt engine satisfies the global engineVersion; drop the stale pin.
+if data.get('platformEngineVersions'):
+    data['platformEngineVersions'].pop('darwin-x64',None)
+    if not data['platformEngineVersions']: data.pop('platformEngineVersions')
 (p/'integrity.json').write_text(json.dumps(data,indent=2)+'\n')
 PY

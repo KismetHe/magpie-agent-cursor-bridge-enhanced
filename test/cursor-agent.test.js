@@ -277,6 +277,8 @@ test('env hook only injects while Cursor resolves its shell environment', () => 
 });
 
 test('Agents Window hook survives the CLI takeover switch and removes independently', (t) => {
+  // The rc-file blocks are POSIX-only; Windows has no shell hook to preserve.
+  if (process.platform === 'win32') return;
   const {base} = workspace(t);
   const file = path.join(base, 'shellrc');
   fs.writeFileSync(file, '# user config\n');
@@ -311,10 +313,12 @@ test('env hook install leaves an identical rc file untouched', (t) => {
   const {base} = workspace(t);
   const file = path.join(base, 'shellrc');
   fs.writeFileSync(file, '# user config\n');
-  assert.equal(installEnvHook({root: '/tmp/root', file}).changed, true);
+  // Exercise the POSIX logic on every runner; the hook itself is not offered
+  // on Windows, so the default plat would return supported:false there.
+  assert.equal(installEnvHook({root: '/tmp/root', file, plat: 'darwin'}).changed, true);
   const frozen = new Date('2000-01-01T00:00:00Z');
   fs.utimesSync(file, frozen, frozen);
-  assert.equal(installEnvHook({root: '/tmp/root', file}).changed, false);
+  assert.equal(installEnvHook({root: '/tmp/root', file, plat: 'darwin'}).changed, false);
   assert.equal(Math.floor(fs.statSync(file).mtimeMs), frozen.getTime());
 });
 
@@ -354,9 +358,11 @@ test('the active Statsig cache follows the daemon dir or the newest file', (t) =
   const old = new Date('2000-01-01T00:00:00Z');
   fs.utimesSync(managed, old, old);
   fs.utimesSync(local, new Date('2001-01-01T00:00:00Z'), new Date('2001-01-01T00:00:00Z'));
-  assert.equal(activeStatsigBootstrap({home: base, environment: {}, plat: 'darwin'}), local);
+  // The helper joins with the POSIX separator (the mock platform is darwin),
+  // so compare normalised paths to keep the Windows runner in agreement.
+  assert.equal(path.normalize(activeStatsigBootstrap({home: base, environment: {}, plat: 'darwin'})), path.normalize(local));
   // An explicit daemon dir wins even when the other file is newer.
-  assert.equal(activeStatsigBootstrap({home: base, environment: {MOLTEN_GLASS_DAEMON_DIR: path.join(base, '.grok', 'build-desktop')}, plat: 'darwin'}), managed);
+  assert.equal(path.normalize(activeStatsigBootstrap({home: base, environment: {MOLTEN_GLASS_DAEMON_DIR: path.join(base, '.grok', 'build-desktop')}, plat: 'darwin'})), path.normalize(managed));
   assert.equal(activeStatsigBootstrap({home: path.join(base, 'empty'), environment: {}, plat: 'darwin'}), null);
 });
 

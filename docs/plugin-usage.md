@@ -392,6 +392,7 @@ Bridge 控制台的入口有三个位置，打开的是同一个本机页面 `ht
 | 启动失败，日志提到证书 | 重新运行 `setup.command`；Windows 确认一次管理员授权，Linux 检查 `argv.json` / NSS |
 | 端口被占用 | 关闭重复的桥接实例；必要时在 Magpie 面板修改控制端口 |
 | 日志出现协议解码失败 | Grok Build 私有协议可能已变化；先运行分层自检，再升级桥接或回退 Grok Build |
+| Agents Window 报 `Model Not Available / Unknown model ID` | 展开「Grok Build CLI 接管」，看「Agents Window」诊断：未注入则点「重新注入 Agents Window 环境」；`local-loop 未关闭` 则点「修复 local-loop」。之后**完全退出并重开 Grok Build**（macOS 用 Cmd+Q），仅重载窗口无效 |
 | 模型菜单没有某个模型 | 先查 Magpie Agent 可见范围，再查 Bridge「模型显示名」的菜单勾选与搜索条件 |
 | 开启「显示 Grok Build 官方模型」后仍只有 Magpie 模型 | Grok Build 未登录或官方目录请求失败时会回退本地目录；确认 Grok Build 已登录，并查看 `engine.log` 中的 upstream 日志 |
 | 官方模型与 Magpie 模型如何区分计费 | 无角标为 Grok Build 官方模型（按 Grok Build 订阅计费）；带 `MAGPIE` 角标为 Magpie 模型（按 Magpie 计费） |

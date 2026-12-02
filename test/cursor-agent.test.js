@@ -25,6 +25,17 @@ import {
   envHookStatus,
   installEnvHook,
   removeEnvHook,
+  statsigBootstrapCandidates,
+  statsigLocalLoop,
+  activeStatsigBootstrap,
+  parseDaemonCommand,
+  parseDaemonEnv,
+  agentsWindowHealth,
+  fixAgentsWindowLocalLoop,
+  removeAgentsWindowLocalLoopFix,
+  LOCAL_LOOP_GATE,
+  LOCAL_LOOP_HASH,
+  GATE_OVERRIDE_FILE,
   entryStatus,
   installEntry,
   removeEntry,
@@ -294,6 +305,119 @@ test('Agents Window hook survives the CLI takeover switch and removes independen
   assert.match(text, /# user config/);
   // Removing twice is a no-op rather than an error.
   assert.equal(removeEnvHook({file}).removed, false);
+});
+
+test('env hook install leaves an identical rc file untouched', (t) => {
+  const {base} = workspace(t);
+  const file = path.join(base, 'shellrc');
+  fs.writeFileSync(file, '# user config\n');
+  assert.equal(installEnvHook({root: '/tmp/root', file}).changed, true);
+  const frozen = new Date('2000-01-01T00:00:00Z');
+  fs.utimesSync(file, frozen, frozen);
+  assert.equal(installEnvHook({root: '/tmp/root', file}).changed, false);
+  assert.equal(Math.floor(fs.statSync(file).mtimeMs), frozen.getTime());
+});
+
+test('Statsig cache candidates cover both Grok Build layouts and the override dir', () => {
+  const home = '/home/u';
+  const plain = statsigBootstrapCandidates({home, environment: {}, plat: 'darwin'});
+  assert.ok(plain.includes('/home/u/.grok/build-desktop/cloud-blobs/statsig-bootstrap.json'));
+  assert.ok(plain.includes('/home/u/.molten-glass/cloud-blobs/statsig-bootstrap.json'));
+  const custom = statsigBootstrapCandidates({home, environment: {MOLTEN_GLASS_DAEMON_DIR: '/custom/daemon'}, plat: 'darwin'});
+  assert.equal(custom[0], '/custom/daemon/cloud-blobs/statsig-bootstrap.json');
+  assert.deepEqual(statsigBootstrapCandidates({home, plat: 'win32'}), []);
+});
+
+test('the Statsig cache exposes local-loop under either the literal or hashed key', (t) => {
+  const {base} = workspace(t);
+  const file = path.join(base, 'statsig.json');
+  const write = (value) => {
+    fs.writeFileSync(file, JSON.stringify(value));
+    return statsigLocalLoop(file);
+  };
+  assert.equal(write({gates: {[LOCAL_LOOP_GATE]: true}}), true);
+  assert.equal(write({gates: {[LOCAL_LOOP_HASH]: false}}), false);
+  assert.equal(write({gates: {[LOCAL_LOOP_GATE]: {value: false}}}), false);
+  assert.equal(write({gates: {}}), null);
+  fs.writeFileSync(file, '{');
+  assert.equal(statsigLocalLoop(file), null);
+});
+
+test('the active Statsig cache follows the daemon dir or the newest file', (t) => {
+  const {base} = workspace(t);
+  const managed = path.join(base, '.grok', 'build-desktop', 'cloud-blobs', 'statsig-bootstrap.json');
+  const local = path.join(base, '.molten-glass', 'cloud-blobs', 'statsig-bootstrap.json');
+  for (const file of [managed, local]) {
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+    fs.writeFileSync(file, JSON.stringify({gates: {}}));
+  }
+  const old = new Date('2000-01-01T00:00:00Z');
+  fs.utimesSync(managed, old, old);
+  fs.utimesSync(local, new Date('2001-01-01T00:00:00Z'), new Date('2001-01-01T00:00:00Z'));
+  assert.equal(activeStatsigBootstrap({home: base, environment: {}, plat: 'darwin'}), local);
+  // An explicit daemon dir wins even when the other file is newer.
+  assert.equal(activeStatsigBootstrap({home: base, environment: {MOLTEN_GLASS_DAEMON_DIR: path.join(base, '.grok', 'build-desktop')}, plat: 'darwin'}), managed);
+  assert.equal(activeStatsigBootstrap({home: path.join(base, 'empty'), environment: {}, plat: 'darwin'}), null);
+});
+
+test('daemon probes recognise local-loop and only keep bridge variables', () => {
+  assert.equal(parseDaemonCommand('grok-agents --local-loop').localLoop, true);
+  assert.equal(parseDaemonCommand('grok-agents').localLoop, false);
+  assert.equal(parseDaemonCommand('grok-agents --local-loop=1').localLoop, false);
+  assert.deepEqual(
+    parseDaemonEnv('FOO=bar HTTPS_PROXY=http://127.0.0.1:58160 NODE_EXTRA_CA_CERTS=/tmp/ca.crt NODE_USE_ENV_PROXY=1'),
+    {HTTPS_PROXY: 'http://127.0.0.1:58160', NODE_EXTRA_CA_CERTS: '/tmp/ca.crt', NODE_USE_ENV_PROXY: '1'}
+  );
+});
+
+test('Agents Window health names the layer that is actually wrong', () => {
+  assert.equal(agentsWindowHealth({hookInstalled: false}), 'hook-missing');
+  assert.equal(agentsWindowHealth({hookInstalled: true}), 'daemon-stopped');
+  assert.equal(agentsWindowHealth({hookInstalled: true, pid: 1, command: 'grok-agents --local-loop', env: {HTTPS_PROXY: 'http://127.0.0.1:58160'}}), 'local-loop-on');
+  assert.equal(agentsWindowHealth({hookInstalled: true, pid: 1, env: {}}), 'proxy-missing');
+  // Direct 443 sockets belong to non-MITM domains and must not turn a healthy
+  // daemon into a failure state.
+  assert.equal(agentsWindowHealth({hookInstalled: true, pid: 1, env: {HTTPS_PROXY: 'http://127.0.0.1:58160'}}), 'ok');
+});
+
+test('local-loop repair merges the override, backs it up and restores it', (t) => {
+  const {base} = workspace(t);
+  const daemon = path.join(base, 'daemon');
+  const statsig = path.join(daemon, 'cloud-blobs', 'statsig-bootstrap.json');
+  fs.mkdirSync(path.dirname(statsig), {recursive: true});
+  fs.writeFileSync(statsig, JSON.stringify({gates: {[LOCAL_LOOP_GATE]: true}}));
+  const override = path.join(path.dirname(statsig), GATE_OVERRIDE_FILE);
+  // A user override already present must survive the merge.
+  fs.writeFileSync(override, JSON.stringify({other: {value: true}}));
+  const environment = {MOLTEN_GLASS_DAEMON_DIR: daemon};
+  const fixed = fixAgentsWindowLocalLoop({home: base, environment, plat: 'darwin'});
+  assert.equal(fixed.ok, true);
+  assert.equal(fixed.changed, true);
+  const data = JSON.parse(fs.readFileSync(override, 'utf8'));
+  assert.deepEqual(data.other, {value: true});
+  assert.deepEqual(data[LOCAL_LOOP_GATE], {value: false, expiresAt: null});
+  assert.equal(fs.existsSync(`${override}.cursor-bridge.bak`), true);
+  assert.equal(fixAgentsWindowLocalLoop({home: base, environment, plat: 'darwin'}).changed, false);
+  const restored = removeAgentsWindowLocalLoopFix({home: base, environment, plat: 'darwin'});
+  assert.equal(restored.removed, true);
+  assert.equal(restored.restored, true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(override, 'utf8')), {other: {value: true}});
+});
+
+test('local-loop repair removes a file it created on its own', (t) => {
+  const {base} = workspace(t);
+  const daemon = path.join(base, 'daemon');
+  const statsig = path.join(daemon, 'cloud-blobs', 'statsig-bootstrap.json');
+  fs.mkdirSync(path.dirname(statsig), {recursive: true});
+  fs.writeFileSync(statsig, JSON.stringify({gates: {}}));
+  const environment = {MOLTEN_GLASS_DAEMON_DIR: daemon};
+  assert.equal(fixAgentsWindowLocalLoop({home: base, environment, plat: 'darwin'}).ok, true);
+  const override = path.join(path.dirname(statsig), GATE_OVERRIDE_FILE);
+  assert.deepEqual(JSON.parse(fs.readFileSync(override, 'utf8'))[LOCAL_LOOP_GATE], {value: false, expiresAt: null});
+  assert.equal(fs.existsSync(`${override}.cursor-bridge.bak`), false);
+  assert.equal(removeAgentsWindowLocalLoopFix({home: base, environment, plat: 'darwin'}).removed, true);
+  assert.equal(fs.existsSync(override), false);
+  assert.equal(fs.existsSync(`${override}.cursor-bridge-created`), false);
 });
 
 test('cursor-agent compatibility uses its own tested build', () => {

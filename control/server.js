@@ -9,7 +9,7 @@ import {read as readBridgeSettings, write as writeBridgeSettings, defaults as br
 import {atomic, restoreProxy} from '../lib/settings.js';
 import {cursorCompatibility, compareVersions} from '../lib/compatibility.js';
 import {cursorNetworkFor} from '../lib/cursor-network.js';
-import {agentStatus, installWrapper, removeWrapper, installShellHook, removeShellHook, installEnvHook, installEntry, removeEntry} from '../lib/cursor-agent.js';
+import {agentStatus, installWrapper, removeWrapper, installShellHook, removeShellHook, installEnvHook, installEntry, removeEntry, agentsWindowStatus, fixAgentsWindowLocalLoop} from '../lib/cursor-agent.js';
 import {orcaStatus, reconcileOrca} from '../lib/orca.js';
 import {version} from '../version.js';
 import {readDatabase, readRecentCalls, cleanDatabase} from './database.js';
@@ -1244,15 +1244,20 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
         const p = paths(repoRoot);
         const snapshot = await cachedOverview();
         const caPath = path.join(p.data, 'ca/ca.crt');
+        const proxy = snapshot.runtime?.proxy || null;
         const takeover = readBridgeSettings(p.root).orcaTakeover;
         return sendJson(res, 200, {
           ok: true,
           agent: agentStatus({
             root: p.root,
             home: p.home,
-            proxy: snapshot.runtime?.proxy || null,
+            proxy,
             caPath: fs.existsSync(caPath) ? caPath : null
           }),
+          // Live state of the Agents Window daemon (command line, proxy
+          // variables, Statsig cache). Read-only; the actions below only run
+          // when the user presses a button.
+          agentsWindow: agentsWindowStatus({home: p.home, proxy}),
           orca: orcaStatus({root: p.root, home: p.home, takeover})
         });
       }
@@ -1279,6 +1284,22 @@ export function createControlServer({repoRoot, port, log = console.log, connectA
             try { installEnvHook({root: p.root, home: p.home}); } catch { /* best effort */ }
             log(`cursor-agent shell hook installed: ${result.path}`);
             return sendJson(res, 200, {ok: true, ...result});
+          }
+          if (body.action === 'env-hook-install') {
+            // Setup is not re-run by `magpie plugin update`; this action lets
+            // the console repair the missing block without touching the CLI
+            // takeover switch it used to be attached to.
+            const result = installEnvHook({root: p.root, home: p.home});
+            log(`agents-window environment hook installed: ${result.path}`);
+            return sendJson(res, 200, {ok: true, ...result});
+          }
+          if (body.action === 'env-fix-local-loop') {
+            // Explicit repair for a beta build that kept agent_host_local_loop
+            // at true in its own cache. The engine reads this override on its
+            // next start; the backup makes the change reversible.
+            const result = fixAgentsWindowLocalLoop({home: p.home});
+            log(`agents-window local-loop override: ${result.path || result.reason}`);
+            return sendJson(res, result.ok ? 200 : 400, {ok: result.ok, ...result});
           }
           if (body.action === 'hook-remove') {
             const result = removeShellHook({home: p.home});

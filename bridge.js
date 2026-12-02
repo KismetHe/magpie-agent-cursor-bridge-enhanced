@@ -11,7 +11,7 @@ import platform from './lib/platform.js';
 import {createSupervisor} from './lib/supervisor.js';
 import {pruneDatabase} from './control/database.js';
 import {runRetentionWorker} from './lib/retention.js';
-import {writeAgentEnv,removeAgentEnv} from './lib/cursor-agent.js';
+import {writeAgentEnv,removeAgentEnv,installEnvHook} from './lib/cursor-agent.js';
 import {reconcileOrca} from './lib/orca.js';
 import {version} from './version.js';
 
@@ -29,6 +29,20 @@ function syncAgentEnv(extra) {
   if(!proxy) { removeAgentEnv(root); return; }
   const caPath=file('data/ca/ca.crt');
   writeAgentEnv(root,{proxy,caPath:fs.existsSync(caPath)?caPath:null});
+}
+// `magpie plugin update` replaces the plugin without running setup, so an
+// upgraded install can reach the new supervisor with the 0.2.46 Agents Window
+// block still missing from the user's shell rc. Re-assert it on every start:
+// installEnvHook replaces its own marked block and leaves an identical file
+// untouched, so this is safe to run unconditionally.
+function ensureAgentsWindowHook() {
+  try {
+    const result=installEnvHook({root});
+    if(result.changed) console.log(`agents-window environment hook installed: ${result.path}`);
+  } catch(error) {
+    // A missing rc file or an unsupported shell must never stop the bridge.
+    console.error(`agents-window environment hook skipped: ${error.message}`);
+  }
 }
 const status=(state,extra={})=>{const signature=JSON.stringify({version,state,...extra});if(signature!==lastStatus){atomic(file('status.json'),JSON.stringify({version,state,...extra,updated:new Date().toISOString()},null,2));lastStatus=signature;syncAgentEnv(extra);}};
 // On Windows Magpie's agent sandbox writes connection.json to its own
@@ -150,6 +164,7 @@ if(command==='status') {
   fs.mkdirSync(root,{recursive:true,mode:0o700});
   if(!platform.IS_WIN) process.umask(0o077);
   if(platform.IS_WIN) mirrorConsoleToFiles();
+  ensureAgentsWindowHook();
   const lock=file('supervisor.lock');
   try {fs.mkdirSync(lock);} catch(error) {
     let live=false;

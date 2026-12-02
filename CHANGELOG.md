@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.47（修复升级后 Agents Window 注入未生效与运行态不可见）
+
+- **现象**：0.2.46 发布后仍有用户报告 Beta Agents Window 选择 Magpie 模型时报 `Model Not Available / Unknown model ID: <hash>`（issue #15）。`<hash>` 与桥接目录中的 16 位模型哈希同构，说明模型目录下发成功，但请求没有经过桥接，直达上游后不被识别。
+- **根因（升级路径）**：`magpie plugin update` 只替换插件文件，不会执行 `setup.command`；0.2.46 新增的 Agents Window shell 钩子只在 setup 或控制台「接管 Grok Build CLI」时安装。只升级插件的用户因此拿不到钩子，后台也可能仍是旧引擎/旧进程，`grok-agents` 继续直连上游。真机只有 3.33.4 验证过；3.32.24 Beta 的旧 Statsig 缓存为 `true` 时是否会自行收敛，也依赖重启时序。
+- **修复（升级自愈）**：supervisor 每次启动都幂等确保 Agents Window 钩子存在；钩子内容相同则不重写 rc 文件，失败只记日志，不影响桥接启动。控制台新增独立的「重新注入 Agents Window 环境」按钮，与 CLI 接管开关彻底解耦，不再需要为了补钩子去开关 CLI 接管。
+- **修复（运行态可见）**：控制台「Agents Window」不再只显示「已启用/未启用」，而是读取真实 `grok-agents` 进程：是否运行、启动参数是否含 `--local-loop`、环境是否含桥接 `HTTPS_PROXY` / `NODE_EXTRA_CA_CERTS` / `NODE_USE_ENV_PROXY`、已建立的连接是否经过代理，以及 Statsig 缓存中 `agent_host_local_loop`（字面名或十进制哈希键，兼容布尔与 `{value:false}` 两种存法）的值。状态分为 `未注入` / `等待 Agents Window` / `daemon 未走代理` / `local-loop 未关闭` / `已生效`；若长期只有直连、没有桥接连接，显示提示而不判为故障（只有 Cursor API 域名经 MITM，其他 443 直连属正常）。
+- **修复（旧缓存兜底）**：当诊断确认 `local-loop` 仍为 `true` 时，可点「修复 local-loop」显式写入 `<daemon-dir>/cloud-blobs/feature-flag-overrides.json`；只合并 `agent_host_local_loop=false`，保留用户已有的其他覆盖，原文件备份为 `.cursor-bridge.bak`，卸载时自动恢复或移除桥接创建的文件。不会静默修改 Grok Build 数据目录。
+- **边界**：运行态诊断支持 macOS / Linux（macOS 通过 `pgrep -l` 读取进程参数区，Linux 读取 `/proc/<pid>/environ`）；Windows 与 fish 仍不支持 Agents Window 注入，控制台明确显示「当前平台不支持」。修复后仍需**完全退出（Cmd+Q）并重开 Grok Build**，仅重载窗口不会重建 daemon 环境。
+- 新增 7 项测试（钩子幂等不重写、Statsig 双键解析、daemon 参数/环境解析、健康状态分级、覆盖文件合并/备份/恢复）；全量 177 项，167 通过、10 项按平台跳过。原生引擎不变（`engineVersion` 0.2.20）。
+- 版本号升至 0.2.47。
+
 ## 0.2.46（修复 Agents Window 无法使用桥接模型）
 
 - **现象**：Grok Build 3.33 的 Agents Window（Molten）选择 Magpie 模型后报 `Model Not Available / Unknown model ID: <hash>`；同一账号的 IDE Window 正常（issue #13）。

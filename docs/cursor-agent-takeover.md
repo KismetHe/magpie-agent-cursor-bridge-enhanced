@@ -220,3 +220,10 @@ lsof -p <daemon pid> -a -iTCP -sTCP:ESTABLISHED
 ```
 
 该文件由 Molten 自己管理，切换任意 feature flag 时可能被整份重写，只能作为应急手段。
+
+0.2.47 起不再依赖手工判断：
+
+- supervisor 每次启动都会幂等补齐 Agents Window 钩子，`magpie plugin update` 这类不执行 setup 的升级路径也会自动修复；
+- 控制台「Grok Build CLI 接管」卡片的「Agents Window」一行直接读取 `grok-agents` 进程与 Statsig 缓存，状态分为 `未注入`、`等待 Agents Window`、`daemon 未走代理`、`local-loop 未关闭`、`已生效`；只有直连但没有桥接连接时只作提示（仅 Cursor API 域名经 MITM）；
+- 「重新注入 Agents Window 环境」与「修复 local-loop」是两个显式按钮：后者写入上面的 `feature-flag-overrides.json`，原文件备份为 `.cursor-bridge.bak`，卸载时自动恢复；
+- 任何环境或 gate 变更后都必须完全退出（Cmd+Q）并重开 Grok Build，daemon 才会用新环境重建。

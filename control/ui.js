@@ -1834,12 +1834,12 @@
   // the console only manages the small wrapper that injects HTTPS_PROXY.
   async function loadAgentCli({force = false} = {}) {
     if (agentCli.loading) return;
-    if (!force && agentCli.data && Date.now() - agentCli.at < 15000) return renderAgentCli(agentCli.data, agentCli.orca);
+    if (!force && agentCli.data && Date.now() - agentCli.at < 15000) return renderAgentCli(agentCli.data, agentCli.orca, agentCli.agentsWindow);
     agentCli.loading = true;
     try {
       const data = await api('/api/cursor-agent');
-      agentCli = {at: Date.now(), data: data.agent, orca: data.orca, loading: false};
-      renderAgentCli(data.agent, data.orca);
+      agentCli = {at: Date.now(), data: data.agent, orca: data.orca, agentsWindow: data.agentsWindow, loading: false};
+      renderAgentCli(data.agent, data.orca, data.agentsWindow);
     } catch (error) {
       agentCli.loading = false;
       $('agentCliState').textContent = '读取失败';
@@ -1868,10 +1868,37 @@
     return {text: entry?.installed ? '已关闭 · 官方入口仍接管' : '已关闭', tone: entry?.installed ? 'warn' : ''};
   }
 
-  function renderAgentCli(agent, orca = {}) {
+  // The daemon is the only Grok Build process that ignores settings.json, so
+  // the console reports what it observes on the live process instead of what
+  // the bridge intended to configure.
+  function agentsWindowView(envHook, state) {
+    if (!envHook.supported) return {text: '当前平台不支持', tone: 'warn', title: '仅支持 macOS / Linux 的 zsh / bash'};
+    if (!envHook.installed) return {text: '未注入 · 需修复', tone: 'warn', title: '升级插件不会重跑 setup；点「重新注入 Agents Window 环境」后完全退出并重开 Grok Build'};
+    if (!state || !state.supported) return {text: '已注入 · 无法检测 daemon', tone: '', title: envHook.path || ''};
+    const cache = state.statsig ? `Statsig：${state.statsig.file} → local_loop=${state.statsig.localLoop}` : '未找到 Statsig 缓存';
+    const pid = state.pid ? `grok-agents PID ${state.pid}` : '';
+    switch (state.health) {
+      case 'daemon-stopped': return {text: '已注入 · 等待 Agents Window', tone: 'ok', title: 'grok-agents 未运行；打开 Agents Window 后自动检测'};
+      case 'proxy-missing': return {text: 'daemon 未走代理', tone: 'warn', title: `${pid} 的环境没有 HTTPS_PROXY；完全退出（Cmd+Q）并重开 Grok Build，仅关闭窗口不够`};
+      case 'local-loop-on': return {text: 'local-loop 未关闭 · 需修复', tone: 'warn', title: `${pid} 启动参数含 --local-loop；点「修复 local-loop」后完全退出并重开 Grok Build`};
+      case 'ok': {
+        // Direct 443 sockets are normal: only the Cursor API domains are
+        // MITM'd, so this is a hint, not a failure. It matters when the model
+        // request never reached the proxy while other traffic kept flowing.
+        const quiet = state.connections && state.connections.viaProxy === 0 && state.connections.direct > 0;
+        return quiet
+          ? {text: '已注入 · 未见代理连接', tone: '', title: `${pid} 当前有 ${state.connections.direct} 条直连、未见桥接连接；若模型仍不可用，重新注入并完全退出重开 Grok Build。${cache}`}
+          : {text: `已生效${state.pid ? ` · ${state.pid}` : ''}`, tone: 'ok', title: `${pid} 已通过桥接代理；${cache}`};
+      }
+      default: return {text: '状态未知', tone: '', title: cache};
+    }
+  }
+
+  function renderAgentCli(agent, orca = {}, agentsWindow = null) {
     const compat = agent.compatibility || {};
     const hook = agent.shellHook || {};
     const envHook = agent.envHook || {};
+    const windowView = agentsWindowView(envHook, agentsWindow);
     const orcaState = orcaView(orca, agent.entry);
     const versionText = agent.version
       ? `${agent.version}${compat.tested ? ' · 已实测' : ' · 未验证'}`
@@ -1884,8 +1911,7 @@
         {tone: agent.wrapperInstalled && agent.wrapperOnPath ? 'ok' : 'warn', title: agent.wrapperFile}),
       item('直接接管', hook.supported ? (hook.installed ? '已启用' : '未启用') : '当前平台不支持',
         {tone: hook.installed ? 'ok' : (hook.supported ? '' : 'warn'), title: hook.path || 'Windows 请使用 cursor-agent-bridge'}),
-      item('Agents Window', envHook.supported ? (envHook.installed ? '代理环境已启用' : '未启用') : '当前平台不支持',
-        {tone: envHook.installed ? 'ok' : (envHook.supported ? '' : 'warn'), title: envHook.path || '仅支持 zsh / bash'}),
+      item('Agents Window', windowView.text, {tone: windowView.tone, title: windowView.title}),
       item('官方入口', !agent.entry?.entryPresent
         ? '未检测到'
         : (agent.entry.installed ? '已接管' : '未接管'), {
@@ -1901,6 +1927,10 @@
     $('agentCliState').textContent = agent.wrapperInstalled || hook.installed ? '已启用' : (agent.installed ? '可启用' : '未检测到');
     $('agentCliInstall').disabled = !agent.installed;
     $('agentCliRemove').disabled = !agent.wrapperInstalled;
+    $('agentCliEnvInstall').disabled = !envHook.supported;
+    // The override is only useful when the daemon (or its cache) still says
+    // local-loop; offering it in the healthy state would invite pointless edits.
+    $('agentCliLocalLoopFix').disabled = !(agentsWindow?.statsig?.localLoop === true || agentsWindow?.health === 'local-loop-on');
     $('agentCliEntryInstall').disabled = !agent.entry?.supported || !agent.entry?.entryPresent || agent.entry?.installed;
     $('agentCliEntryRemove').disabled = !agent.entry?.installed;
     // Both buttons reflect the saved intent, not the file's momentary state:
@@ -1934,6 +1964,8 @@
       remove: '包装器已移除',
       'hook-install': '已启用直接接管，重新打开终端或执行 source ~/.zshrc 后生效',
       'hook-remove': '已停用直接接管',
+      'env-hook-install': '已重新注入 Agents Window 环境；请完全退出（Cmd+Q）并重开 Grok Build',
+      'env-fix-local-loop': '已写入 local-loop 覆盖；请完全退出并重开 Grok Build',
       'entry-install': '已接管官方 cursor-agent 入口：Orca 聊天等直接调用会走桥接',
       'entry-remove': '已恢复官方 cursor-agent 入口',
       'orca-install': '已开启 Orca 自动接管',
@@ -2284,6 +2316,8 @@
     });
     $('agentCliInstall').addEventListener('click', () => changeAgentCli('install'));
     $('agentCliRemove').addEventListener('click', () => changeAgentCli('remove'));
+    $('agentCliEnvInstall').addEventListener('click', () => changeAgentCli('env-hook-install'));
+    $('agentCliLocalLoopFix').addEventListener('click', () => changeAgentCli('env-fix-local-loop'));
     $('agentCliEntryInstall').addEventListener('click', () => changeAgentCli('entry-install'));
     $('agentCliEntryRemove').addEventListener('click', () => changeAgentCli('entry-remove'));
     $('agentCliOrcaInstall').addEventListener('click', () => changeAgentCli('orca-install'));

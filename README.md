@@ -454,6 +454,13 @@ fi
 
 0.2.46 同时修正了 Statsig gate 键的哈希：Cursor 客户端（workbench 与 Molten）实际使用 `hash*31+charCode` 的**十进制**字符串，旧版桥接使用 `5381*33^c` 的 base36，导致 Molten 读不到桥接写入的 `agent_host_local_loop=false`，Agents Window 会切到桥接未实现的 `RunInference`。升级后无需再手工写 `feature-flag-overrides.json`。升级后的第一次重启可能先拉起一次 local-loop daemon（旧缓存为 `true`），引擎会在首次 Statsig 同步后自动重启 daemon；等待数秒即可，后续启动直接使用 `false`。
 
+0.2.47 起升级路径与运行态都有兜底：
+
+- **无需重跑 setup**：`magpie plugin update` 只替换插件文件，不会执行 `setup.command`；supervisor 现在每次启动都会幂等补齐 Agents Window 钩子（内容相同则不重写 rc 文件）。控制台「重新注入 Agents Window 环境」可手动触发，与「接管 Grok Build CLI」开关互不影响。
+- **运行态诊断**：「Agents Window」一行直接读取 `grok-agents` 进程，显示是否运行、是否带 `--local-loop`、环境里有没有 `HTTPS_PROXY` / `NODE_EXTRA_CA_CERTS`，以及 Statsig 缓存中的 `agent_host_local_loop`。状态为「daemon 未走代理」「local-loop 未关闭」时，按提示修复后完全退出并重开 Grok Build；只有直连、没有桥接连接时显示提示（仅 Cursor API 域名经 MITM，其他 443 直连属正常）。
+- **旧缓存兜底**：若 3.32.x Beta 的 Statsig 缓存仍为 `true`，点「修复 local-loop」写入 `feature-flag-overrides.json`（原文件备份为 `.cursor-bridge.bak`，卸载时自动恢复或移除桥接创建的文件）。这是显式操作，桥接不会静默修改 Grok Build 数据目录。
+- 修复后必须**完全退出（Cmd+Q）并重开 Grok Build**；仅关闭窗口或重载窗口不会让 daemon 重建环境。
+
 ---
 
 ## 四、如何开发

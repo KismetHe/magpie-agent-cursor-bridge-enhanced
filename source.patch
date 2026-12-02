@@ -71,7 +71,17 @@ diff --git a/server/src/api/cursor/bidi.rs b/server/src/api/cursor/bidi.rs
 index f069981..7c3e6bc 100644
 --- a/server/src/api/cursor/bidi.rs
 +++ b/server/src/api/cursor/bidi.rs
-@@ -160,22 +160,35 @@ pub fn decode(request: &ai::BidiAppendRequest) -> Result<DecodedAppend> {
+@@ -13,6 +13,9 @@ use crate::{
+     Error, Result,
+ };
+ 
++#[derive(Clone)]
++pub struct AutoModel(pub std::sync::Arc<tokio::sync::RwLock<Option<String>>>);
++
+ pub struct DecodedAppend {
+     pub request_id: String,
+     pub seqno: i64,
+@@ -160,22 +163,35 @@ pub fn decode(request: &ai::BidiAppendRequest) -> Result<DecodedAppend> {
          .map(|id| id.request_id.as_str())
          .filter(|id| !id.is_empty())
          .ok_or_else(|| Error::Protocol("BidiAppend request_id is required".into()))?;
@@ -121,7 +131,36 @@ diff --git a/server/src/api/cursor/handlers.rs b/server/src/api/cursor/handlers.
 index 623566a..031b28f 100644
 --- a/server/src/api/cursor/handlers.rs
 +++ b/server/src/api/cursor/handlers.rs
-@@ -236,6 +236,15 @@ async fn bidi_handler(
+@@ -233,9 +233,43 @@ async fn bidi_handler(
+     let (parts, body) = buffered(request).await?;
+     let request: ai::BidiAppendRequest = connect::decode_unary(&body)?;
+-    let decoded = bidi::decode(&request)?;
++    let mut decoded = bidi::decode(&request)?;
++    // Cursor reports the built-in Auto as `default` in its model catalogue.
++    // Match an explicit model selection, never a missing model on a heartbeat.
++    if decoded.model_id() == Some("default") {
++        if let Some(mapping) = parts.extensions.get::<bidi::AutoModel>() {
++            let target = mapping.0.read().await;
++            if let Some(target) = target.as_deref() {
++                let model = registry.store().models().await?.into_iter()
++                    .find(|model| model.model_id == target)
++                    .ok_or_else(|| crate::Error::Config(format!(
++                        "Cursor Auto Magpie model unavailable: {target}"
++                    )))?;
++                if let Some(agent::agent_client_message::Message::RunRequest(run)) =
++                    decoded.message.message.as_mut()
++                {
++                    if let Some(requested) = run.requested_model.as_mut() {
++                        requested.model_id.clone_from(&model.model_hash);
++                    }
++                    if let Some(details) = run.model_details.as_mut() {
++                        details.model_id.clone_from(&model.model_hash);
++                    }
++                    tracing::info!(model_id = target, "routing Cursor Auto to Magpie");
++                }
++            }
++        }
++    }
      let first_model = decoded.model_id().map(str::to_owned);
      let conversation_id = decoded.conversation_id().map(str::to_owned);
      let trace_metadata = decoded.trace_metadata();
@@ -137,7 +176,7 @@ index 623566a..031b28f 100644
      let trace = registry.trace(&decoded.request_id);
      let local = if let Some(model_id) = decoded.model_id() {
          // 插件模型 ID 只在本地有意义,永远不转发到 Cursor 官方上游。
-@@ -261,15 +270,16 @@ async fn bidi_handler(
+@@ -261,15 +295,16 @@ async fn bidi_handler(
      } else if registry.upstream(&decoded.request_id).await {
          false
      } else {
@@ -162,7 +201,7 @@ index 623566a..031b28f 100644
      };
      if first_model.is_some() {
          trace.begin(
-@@ -299,20 +309,91 @@ async fn bidi_handler(
+@@ -299,20 +334,91 @@ async fn bidi_handler(
          )
          .await;
      }
@@ -268,7 +307,7 @@ index 623566a..031b28f 100644
          }
      };
      match bidi::append(&registry, decoded, parent).await {
-@@ -344,6 +425,17 @@ async fn bidi_handler(
+@@ -344,6 +450,17 @@ async fn bidi_handler(
      Ok(response)
  }
  
@@ -340,7 +379,7 @@ new file mode 100644
 index 0000000..09bb621
 --- /dev/null
 +++ b/server/src/bin/cursor-magpie-bridge.rs
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,245 @@
 +//! Headless Cursor protocol bridge. No desktop/account writes or management API.
 +use std::{path::PathBuf, sync::Arc, time::Duration};
 +use cursor_server::{api, config, cursor::{prompting::{PromptAssets, PromptCompiler}, transport::TransportRegistry}, local_app::CursorHarness, model::ModelConfigInput, network::NetworkClients, plugin::{PluginRegistry, PluginRuntime}, provider::ProviderRouter, search::WebCache, store::Store};
@@ -349,7 +388,14 @@ index 0000000..09bb621
 +use tokio_util::sync::CancellationToken;
 +
 +#[derive(Deserialize)]
-+struct Connection { gateway: String, key: String, model: String, models: Vec<BridgeModel> }
++struct Connection {
++    gateway: String,
++    key: String,
++    model: String,
++    models: Vec<BridgeModel>,
++    #[serde(default, rename = "autoModel")]
++    auto_model: Option<String>,
++}
 +#[derive(Deserialize)]
 +struct BridgeModel { id: String, #[serde(default)] name: String, context: Option<u64> }
 +
@@ -380,9 +426,13 @@ index 0000000..09bb621
 +            "group_name":"Magpie", "type":"openai", "base_url": c.gateway.trim_end_matches('/'),
 +            "api_key":c.key, "tooltip_data":format!("Magpie / {}",m.id), "model_id":m.id,
 +            "context_window_tokens":m.context.filter(|v| *v > 0),
-+            "custom_headers_enabled":true, "custom_headers":{"User-Agent":"cursor-magpie-bridge/0.2.20"}
++            "custom_headers_enabled":true, "custom_headers":{"User-Agent":"cursor-magpie-bridge/0.2.21"}
 +        }))?)
 +    }).collect()
++}
++
++fn configured_auto_model(bytes: &[u8]) -> Option<String> {
++    serde_json::from_slice::<Connection>(bytes).ok()?.auto_model.filter(|id| !id.is_empty())
 +}
 +
 +/// Diagnostics go to stderr: stdout carries the ready event the supervisor
@@ -411,11 +461,11 @@ index 0000000..09bb621
 +    );
 +    let argument = std::env::args().nth(1);
 +    if argument.as_deref() == Some("--version") {
-+        println!("0.2.20");
++        println!("0.2.21");
 +        return Ok(());
 +    }
 +    if argument.as_deref() == Some("--help") || argument.is_none() {
-+        println!("cursor-magpie-bridge 0.2.20\nUsage: cursor-magpie-bridge --init-ca | CONNECTION.json\nRequires CURSOR_BYOK_DATA_DIR (absolute path). --init-ca never modifies certificate trust.");
++        println!("cursor-magpie-bridge 0.2.21\nUsage: cursor-magpie-bridge --init-ca | CONNECTION.json\nRequires CURSOR_BYOK_DATA_DIR (absolute path). --init-ca never modifies certificate trust.");
 +        return Ok(());
 +    }
 +    // A dedicated directory is mandatory: never open the desktop BYOK database.
@@ -464,7 +514,8 @@ index 0000000..09bb621
 +    // 额外路由。
 +    let merge_official_models =
 +        std::env::var("CURSOR_BRIDGE_OFFICIAL_MODELS").as_deref() == Ok("1");
-+    let mut router = api::router(registry.clone(),clients)?;
++    let auto_model = api::cursor::bidi::AutoModel(Arc::new(tokio::sync::RwLock::new(configured_auto_model(&contents))));
++    let mut router = api::router(registry.clone(),clients)?.layer(axum::Extension(auto_model.clone()));
 +    if !merge_official_models {
 +        router = router.layer(axum::Extension(
 +            cursor_server::cursor::services::model_catalog::LocalCatalogOnly,
@@ -477,7 +528,7 @@ index 0000000..09bb621
 +    let shutdown = CancellationToken::new();
 +    let cancel = shutdown.clone();
 +    let server = tokio::spawn(async move { axum::serve(listener,router).with_graceful_shutdown(async move {cancel.cancelled().await}).await });
-+    println!("{}",json!({"event":"ready","proxy":proxy,"backend":format!("http://{address}"),"models":inputs.len(),"mode":if lite{"lite"}else{"default"}}));
++    println!("{}",json!({"event":"ready","proxy":proxy,"backend":format!("http://{address}"),"models":inputs.len(),"autoModelRouting":true,"mode":if lite{"lite"}else{"default"}}));
 +    // The supervisor owns stdin. Its death must not leave an orphan TLS proxy.
 +    let parent_closed = CancellationToken::new();
 +    let parent_signal = parent_closed.clone();
@@ -507,7 +558,9 @@ index 0000000..09bb621
 +                match tokio::fs::read(&path).await {
 +                    Ok(next) if next != contents => match catalogue(&next) {
 +                        Ok(inputs) => {
++                            let mut mapping = auto_model.0.write().await;
 +                            if store.replace_bridge_models(&inputs).await.is_ok() {
++                                *mapping = configured_auto_model(&next);
 +                                contents = next;
 +                                println!("{}",json!({"event":"catalogue","models":inputs.len()}));
 +                            } else { eprintln!("catalogue update failed; retaining last complete catalogue"); }

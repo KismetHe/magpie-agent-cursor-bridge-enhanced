@@ -199,6 +199,7 @@
       if (data.current) select.value = data.current;
       else if (previous) select.value = previous;
       agentModels = {at: Date.now(), models: data.models};
+      fillAutoModel();
       $('agentHint').textContent = data.models.length
         ? '连接后原生引擎自动启动'
         : 'Magpie 里还没有可用的模型，请先在 Magpie 中添加供应商或模型';
@@ -376,7 +377,26 @@
     if ($('modelNamesCard')?.open && !modelNamesFilled) loadModelNames(overview);
   }
 
+  function fillAutoModel(value = $('autoModel').value) {
+    const select = $('autoModel');
+    const connection = lastOverview?.connection;
+    const models = agentModels.models ?? connection?.modelList ?? [];
+    const hidden = new Set(lastOverview?.settings?.values?.modelHidden || []);
+    const options = [new Option('沿用原路由', '')];
+    for (const model of models) {
+      if (!hidden.has(model.id) || model.id === connection?.model) {
+        options.push(new Option(model.name || model.id, model.id));
+      }
+    }
+    if (value && !options.some((option) => option.value === value)) {
+      options.push(new Option(`${value}（当前不可用）`, value));
+    }
+    select.replaceChildren(...options);
+    select.value = value;
+  }
+
   function fillSettings(values) {
+    if (values?.autoModel !== undefined) fillAutoModel(values.autoModel);
     if (values?.runMode !== undefined) $('runMode').value = values.runMode;
     if (values?.subagentMode !== undefined) $('subagentMode').value = values.subagentMode;
     if (values?.orcaTakeover !== undefined) $('orcaTakeover').value = values.orcaTakeover;
@@ -613,6 +633,9 @@
     const body = {};
     for (const key of ['runMode', 'subagentMode', 'orcaTakeover']) {
       if ($(key).value) body[key] = $(key).value;
+    }
+    if (settingsFilled && lastOverview?.settings?.values?.autoModel !== undefined) {
+      body.autoModel = $('autoModel').value;
     }
     if ($('showOfficialModels').value === 'on' || $('showOfficialModels').value === 'off') {
       body.showOfficialModels = $('showOfficialModels').value === 'on';
@@ -2361,7 +2384,13 @@
       event.preventDefault();
       saveSettings(event);
     });
-    $('settingsCard').addEventListener('toggle', renderSettingsState);
+    $('settingsCard').addEventListener('toggle', () => {
+      renderSettingsState();
+      if ($('settingsCard').open) {
+        fillAutoModel();
+        loadAgentModels();
+      }
+    });
     initSettingTips();
     $('saveModelNames').addEventListener('click', saveModelNames);
     $('modelNamesCard').addEventListener('toggle', () => {

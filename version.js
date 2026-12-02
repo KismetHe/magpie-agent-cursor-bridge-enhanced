@@ -4,4 +4,4 @@
 // node: builtins, so this file must stay import-free. package.json and
 // integrity.json are checked against it by verifyPackage() and the test suite;
 // changing the version means editing those two files as well.
-export const version = '0.2.47';
+export const version = '0.2.48';

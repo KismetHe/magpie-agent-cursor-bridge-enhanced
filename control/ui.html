@@ -123,6 +123,12 @@
         <div class="settings-group-head"><span>模型与日志</span></div>
         <div class="settings-row">
           <div class="setting">
+            <span class="label">Cursor Auto 使用的 Magpie 模型<span class="tip" role="button" tabindex="0" aria-label="Cursor Auto 路由说明" data-tip="仅改写经过本机桥接的内置 Auto 请求，桌面和手机远程触发的本地会话使用同一规则。留空时沿用原路由。">?</span></span>
+            <label class="field select" for="autoModel"><select id="autoModel" aria-label="Cursor Auto 使用的 Magpie 模型">
+              <option value="">沿用原路由</option>
+            </select></label>
+          </div>
+          <div class="setting">
             <span class="label">模型目录同步间隔<span class="tip" role="button" tabindex="0" aria-label="模型目录同步间隔说明" data-tip="supervisor 每隔多少秒重新读取 Magpie 模型目录。下一轮循环生效。">?</span></span>
             <label class="field" for="refreshSeconds"><input id="refreshSeconds" type="number" min="5" max="300" step="1" inputmode="numeric" aria-label="模型目录同步间隔（秒）"><span class="unit">秒</span></label>
           </div>

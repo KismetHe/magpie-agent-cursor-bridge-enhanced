@@ -187,6 +187,14 @@ Grok Build 请求里的 `requested_model.model_id` 是桥接生成的 `model_has
 | `Fable · routing group` | `Fable` |
 | `Qwen4-Max-Preview · Qoder CN` | `Qwen4-Max-Preview` |
 
+### 2.5.1 将本机 Cursor Auto 映射到 Magpie（Windows x64）
+
+1. 安装带 `0.2.21` 或更新引擎的 Windows 插件包，在桥接控制台连接一个 Magpie 模型并启动后台。
+2. 打开「桥接参数 → 模型与日志 → Cursor Auto 使用的 Magpie 模型」，选择模型或路由组（例如 `gpt6-2sol`）并保存。下一次成功同步模型目录后，新发起的 Auto 请求使用此目标；选择「沿用原路由」可关闭映射。此选项独立于连接时选择的模型。
+3. 桌面端如果看不到内置 Auto，可以开启「显示 Grok Build 官方模型」。手机远程触发的 Windows 本地会话使用同一规则，前提是请求经过本机桥接，且客户端显式发送 Auto（模型 ID `default`）。云端会话、未指定模型的消息和其他模型不受影响。
+
+如果目标被移除或隐藏而不再进入桥接目录，控制台会提示目标不可用；匹配到的 Auto 请求不会回退到 Cursor 官方计费。
+
 ### 2.6 数据与安全
 
 ```text
@@ -522,7 +530,9 @@ fi
 6. 重写 integrity.json（version + engine + platforms.darwin-arm64）
 ```
 
-Windows x64 产物在 macOS 上交叉编译：
+Windows x64 可由 GitHub Actions 的 **Build Windows bridge** 工作流构建。推送原生引擎或插件代码的变更后，在对应的运行页面下载 `magpie-agent-cursor-bridge-windows-x64`，解压到独立目录，再在 Magpie 中导入该目录并重启桥接。产物同时包含引擎与匹配的 `integrity.json`；源码压缩包中的旧引擎不会启用 Auto 映射。
+
+也可在 macOS 上交叉编译：
 
 ```sh
 brew install mingw-w64
